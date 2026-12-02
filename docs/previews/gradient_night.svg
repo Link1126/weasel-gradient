@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="220" viewBox="0 0 360 220">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1e222e" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#2d3448" stop-opacity="0.96"/>
+    </linearGradient>
+    <linearGradient id="hl" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#4a90d9"/>
+      <stop offset="100%" stop-color="#8b5cf6"/>
+    </linearGradient>
+  </defs>
+  <rect width="360" height="220" rx="12" fill="#111622"/>
+  <rect x="20" y="16" width="320" height="188" rx="10" fill="url(#bg)" stroke="#3a4452" stroke-width="2"/>
+  <g font-family="Microsoft YaHei, PingFang SC, Segoe UI, sans-serif">
+    <text x="36" y="46" font-size="16" font-weight="600" fill="#78c5fa">jian bian</text>
+    <rect x="30" y="60" width="300" height="38" rx="6" fill="url(#hl)"/>
+    <text x="42" y="85" font-size="16" fill="#dee6ef">1.</text>
+    <text x="64" y="85" font-size="17" font-weight="600" fill="#ffffff">渐变</text>
+    <text x="112" y="85" font-size="13" fill="#dee6ef">[暮夜极光]</text>
+    <text x="42" y="126" font-size="16" fill="#889bb0">2.</text>
+    <text x="64" y="126" font-size="17" fill="#e4ecf5">简编</text>
+    <text x="42" y="162" font-size="16" fill="#889bb0">3.</text>
+    <text x="64" y="162" font-size="17" fill="#e4ecf5">坚边</text>
+    <text x="36" y="191" font-size="11" fill="#889bb0">top_to_bottom · gradient_night</text>
+  </g>
+</svg>

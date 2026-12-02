@@ -484,7 +484,8 @@ void WeaselPanel::DoPaint() {
       IsToRoundStruct roundInfo;
       _HighlightRect(rc, DPI_SCALE(m_style.round_corner_ex),
                      DPI_SCALE(m_style.border), m_style.back_color,
-                     m_style.shadow_color, m_style.border_color, roundInfo);
+                     m_style.back_color_end, m_style.shadow_color,
+                     m_style.border_color, roundInfo);
     }
     CRect& prc = m_layout->GetPreeditRect();
     CRect& arc = m_layout->GetAuxiliaryRect();
@@ -592,7 +593,8 @@ bool WeaselPanel::_DrawPreedit(const Text& text, bool isPreedit) {
         const IsToRoundStruct& roundInfo = m_layout->GetTextRoundInfo();
         _HighlightRect(rc_hib, DPI_SCALE(m_style.round_corner),
                        DPI_SCALE(m_style.border), m_style.hilited_back_color,
-                       m_style.hilited_shadow_color, 0, roundInfo);
+                       m_style.hilited_back_color, m_style.hilited_shadow_color,
+                       0, roundInfo);
         _TextOut(rc_hi, hilited_str, hilited_str.length(),
                  m_style.hilited_text_color, pTextFormat);
       }
@@ -672,12 +674,14 @@ bool WeaselPanel::_DrawCandidates() {
   PtTextFormat& commenttxtFormat = m_pD2D->pCommentFormat;
   auto padx = DPI_SCALE(m_style.hilite_padding_x);
   auto pady = DPI_SCALE(m_style.hilite_padding_y);
-  const auto hilitefunc = [&](int i, uint32_t back_color, uint32_t shadow_color,
+  const auto hilitefunc = [&](int i, uint32_t back_color,
+                              uint32_t back_color_end, uint32_t shadow_color,
                               uint32_t border_color, uint32_t border = 0) {
     auto rect = _GetInflatedCandRect(i);
     const IsToRoundStruct& roundInfo = m_layout->GetRoundInfo(i);
     _HighlightRect(rect, DPI_SCALE(m_style.round_corner), DPI_SCALE(border),
-                   back_color, shadow_color, border_color, roundInfo);
+                   back_color, back_color_end, shadow_color, border_color,
+                   roundInfo);
   };
   for (auto i = 0; i < m_candidateCount; i++) {
     if (i == m_hoverIndex)
@@ -686,11 +690,12 @@ bool WeaselPanel::_DrawCandidates() {
     int shadow_color = hilited ? m_style.hilited_candidate_shadow_color
                                : m_style.candidate_shadow_color;
     if (COLORNOTTRANSPARENT(shadow_color))
-      hilitefunc(i, 0, shadow_color, 0);
+      hilitefunc(i, 0, 0, shadow_color, 0);
     drawn = true;
   }
   if (m_hoverIndex >= 0 && m_hoverIndex < m_candidateCount) {
     hilitefunc(m_hoverIndex,
+               HALF_ALPHA_COLOR(m_style.hilited_candidate_back_color),
                HALF_ALPHA_COLOR(m_style.hilited_candidate_back_color),
                HALF_ALPHA_COLOR(m_style.hilited_candidate_shadow_color),
                HALF_ALPHA_COLOR(m_style.hilited_candidate_border_color));
@@ -718,9 +723,11 @@ bool WeaselPanel::_DrawCandidates() {
                                      : m_style.comment_text_color;
     int back_color = hilited ? m_style.hilited_candidate_back_color
                              : m_style.candidate_back_color;
+    int back_color_end = hilited ? m_style.hilited_candidate_back_color_end
+                                 : m_style.candidate_back_color;
     int border_color = hilited ? m_style.hilited_candidate_border_color
                                : m_style.candidate_border_color;
-    hilitefunc(i, back_color, 0, border_color, m_style.border);
+    hilitefunc(i, back_color, back_color_end, 0, border_color, m_style.border);
     if (i >= 0 && i < (int)labels.size()) {
       auto rc = m_layout->GetCandidateLabelRect(i);
       auto label = FormatCandidateLabel(labels[i].str,
@@ -782,8 +789,8 @@ bool WeaselPanel::_DrawCandidates() {
         mark_radius = mkrc.Width() / 2;
       }
       IsToRoundStruct roundInfo;
-      _HighlightRect(mkrc, mark_radius, 0, m_style.hilited_mark_color, 0, 0,
-                     roundInfo);
+      _HighlightRect(mkrc, mark_radius, 0, m_style.hilited_mark_color,
+                     m_style.hilited_mark_color, 0, 0, roundInfo);
     }
   }
   return drawn;
@@ -841,6 +848,7 @@ void WeaselPanel::_HighlightRect(const RECT& rect,
                                  float radius,
                                  uint32_t border,
                                  uint32_t back_color,
+                                 uint32_t back_color_end,
                                  uint32_t shadow_color,
                                  uint32_t border_color,
                                  const IsToRoundStruct& roundInfo) {
@@ -849,9 +857,15 @@ void WeaselPanel::_HighlightRect(const RECT& rect,
   // draw shadow
   if (COLORNOTTRANSPARENT(shadow_color) && DPI_SCALE(m_style.shadow_radius))
     m_pD2D->FillGeometry(rect, shadow_color, radius, roundInfo, true);
-  // draw back color
-  if (COLORNOTTRANSPARENT(back_color))
-    m_pD2D->FillGeometry(rect, back_color, radius, roundInfo);
+  // draw back color, with a linear gradient when an end color differs;
+  // either end may be fully transparent (fade-out gradients are valid)
+  if (COLORNOTTRANSPARENT(back_color) || COLORNOTTRANSPARENT(back_color_end)) {
+    if (back_color_end != back_color)
+      m_pD2D->FillGeometryGradient(rect, back_color, back_color_end,
+                                   m_style.gradient_angle, radius, roundInfo);
+    else
+      m_pD2D->FillGeometry(rect, back_color, radius, roundInfo);
+  }
   // draw border
   if (COLORNOTTRANSPARENT(border_color) && border) {
     float hb = -(float)border / 2;

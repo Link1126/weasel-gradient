@@ -1409,7 +1409,22 @@ static bool _UpdateUIStyleColor(RimeConfig* config,
     COLOR("hilited_comment_text_color", style.hilited_comment_text_color,
           style.hilited_label_text_color);
     COLOR("hilited_mark_color", style.hilited_mark_color, 0);
+    // gradient: an absent (or equal-to-start) *_color_end means "no gradient",
+    // so every existing scheme keeps its flat look without new keys
+    COLOR("back_color_end", style.back_color_end, style.back_color);
+    COLOR("hilited_candidate_back_color_end",
+          style.hilited_candidate_back_color_end,
+          style.hilited_candidate_back_color);
 #undef COLOR
+    static constexpr Array<UIStyle::GradientAngle, 4> _gradientAngleArr = {
+        {{"top_to_bottom", UIStyle::GRADIENT_TOP_TO_BOTTOM},
+         {"bottom_to_top", UIStyle::GRADIENT_BOTTOM_TO_TOP},
+         {"left_to_right", UIStyle::GRADIENT_LEFT_TO_RIGHT},
+         {"right_to_left", UIStyle::GRADIENT_RIGHT_TO_LEFT}}};
+    _RimeParseStringOptWithFallback(config,
+                                    (prefix + "/gradient_angle").c_str(),
+                                    style.gradient_angle, _gradientAngleArr,
+                                    UIStyle::GRADIENT_TOP_TO_BOTTOM);
     return true;
   }
   return false;

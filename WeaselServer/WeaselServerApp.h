@@ -37,18 +37,11 @@ class WeaselServerApp {
   }
 
   static bool check_update() {
-    // when checked manually, show testing versions too
-    std::string feed_url = GetCustomResource("ManualUpdateFeedURL", "APPCAST");
-    std::wstring channel{};
-    auto ret = RegGetStringValue(HKEY_CURRENT_USER, L"Software\\Rime\\Weasel",
-                                 L"UpdateChannel", channel);
-    if (!ret && channel == L"testing") {
-      feed_url = GetCustomResource("TestingManualUpdateFeedURL", "APPCAST");
-    }
-    if (!feed_url.empty()) {
-      win_sparkle_set_appcast_url(feed_url.c_str());
-    }
-    win_sparkle_check_update_with_ui();
+    MessageBoxW(
+        nullptr,
+        L"当前为小狼毫渐变主题定制版，已关闭官方自动更新以防被原版覆盖。\n"
+        L"如需更新，请前往发布页面手动下载最新安装包。",
+        L"小狼毫定制版", MB_OK | MB_ICONINFORMATION);
     return true;
   }
 

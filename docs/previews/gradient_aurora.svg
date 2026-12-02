@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="220" viewBox="0 0 360 220">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#14262e" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#261c38" stop-opacity="0.96"/>
+    </linearGradient>
+    <linearGradient id="hl" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0ea5e9"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+  </defs>
+  <rect width="360" height="220" rx="12" fill="#0d171c"/>
+  <rect x="20" y="16" width="320" height="188" rx="10" fill="url(#bg)" stroke="#323e4f" stroke-width="2"/>
+  <g font-family="Microsoft YaHei, PingFang SC, Segoe UI, sans-serif">
+    <text x="36" y="46" font-size="16" font-weight="600" fill="#5ee6d4">jian bian</text>
+    <rect x="30" y="60" width="300" height="38" rx="6" fill="url(#hl)"/>
+    <text x="42" y="85" font-size="16" fill="#f5f8ec">1.</text>
+    <text x="64" y="85" font-size="17" font-weight="600" fill="#ffffff">渐变</text>
+    <text x="112" y="85" font-size="13" fill="#f5f8ec">[极光青紫]</text>
+    <text x="42" y="126" font-size="16" fill="#80a0a3">2.</text>
+    <text x="64" y="126" font-size="17" fill="#e2f0f2">简编</text>
+    <text x="42" y="162" font-size="16" fill="#80a0a3">3.</text>
+    <text x="64" y="162" font-size="17" fill="#e2f0f2">坚边</text>
+    <text x="36" y="191" font-size="11" fill="#80a0a3">left_to_right · gradient_aurora</text>
+  </g>
+</svg>

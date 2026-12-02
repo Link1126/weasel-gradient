@@ -1,4 +1,54 @@
-﻿【小狼毫】輸入法
+﻿# 小狼毫渐变主题定制版（Weasel Gradient）
+
+[![Download](https://img.shields.io/github/v/release/Link1126/weasel-gradient?include_prereleases&label=Download)](https://github.com/Link1126/weasel-gradient/releases)
+[![Build status](https://github.com/Link1126/weasel-gradient/actions/workflows/ci.yml/badge.svg)](https://github.com/Link1126/weasel-gradient/actions/workflows/ci.yml)
+
+基于官方 [Rime / Weasel](https://github.com/rime/weasel) 构建的 Windows 线性渐变主题定制版，完整适配 **Windows 10 / Windows 11**（x64 / x86 / ARM64）。
+
+### ✨ 更新内容
+
+- **Direct2D 线性渐变渲染**：支持候选窗主背景（`back_color` → `back_color_end`）与高亮候选条（`hilited_candidate_back_color` → `hilited_candidate_back_color_end`）线性渐变，支持 4 种方向（`top_to_bottom`、`bottom_to_top`、`left_to_right`、`right_to_left`）。
+- **内置 6 套精选渐变皮肤**：默认仅保留渐变主题（浅色默认 `gradient_daylight`、深色默认 `gradient_night`），老用户自定义纯色主题仍完全兼容。
+- **图形化外观设置同步**：在「输入法设定 → 外观设定」中可直接查看、修改并实时预览 `back_color_end` 与 `hilited_candidate_back_color_end`。
+- **防官方更新覆盖**：已禁用上游 WinSparkle 自动更新检查，避免更新后丢失渐变主题功能。
+
+### 🎨 内置渐变主题预览
+
+| 晨曦微蓝（浅色默认）<br>`gradient_daylight` | 暮夜极光（深色默认）<br>`gradient_night` | 极光青紫<br>`gradient_aurora` |
+| :---: | :---: | :---: |
+| ![晨曦微蓝](docs/previews/gradient_daylight.svg) | ![暮夜极光](docs/previews/gradient_night.svg) | ![极光青紫](docs/previews/gradient_aurora.svg) |
+
+| 樱粉晚霞<br>`gradient_sakura` | 薄荷清风<br>`gradient_mint` | 黑曜鎏金<br>`gradient_obsidian` |
+| :---: | :---: | :---: |
+| ![樱粉晚霞](docs/previews/gradient_sakura.svg) | ![薄荷清风](docs/previews/gradient_mint.svg) | ![黑曜鎏金](docs/previews/gradient_obsidian.svg) |
+
+### 📥 下载与安装
+
+前往 **[Releases 页面](https://github.com/Link1126/weasel-gradient/releases)** 下载最新版 `weasel-*-installer.exe` 直接双击安装即可：
+- **新用户**：安装包自带朙月拼音等默认基础方案与词库，安装完成即可直接打字。
+- **已有小狼毫用户**：覆盖安装会自动保留 `%AppData%\Rime` 中的个人词库与配置。
+
+### 🛠 自定义渐变配色写法
+
+在 `weasel.custom.yaml` 中为任意配色新增以下字段即可（颜色默认为 `0xAABBGGRR` ABGR 格式，不填 `*_color_end` 则保持纯色）：
+
+```yaml
+patch:
+  style/color_scheme: my_gradient
+  preset_color_schemes/my_gradient:
+    name: 我的渐变
+    back_color: 0xf42e221e
+    back_color_end: 0xf448342d
+    gradient_angle: top_to_bottom   # 可选: top_to_bottom | bottom_to_top | left_to_right | right_to_left
+    hilited_candidate_back_color: 0xffd9904a
+    hilited_candidate_back_color_end: 0xfff65c8b
+```
+
+更多细节与颜色键说明见 **[docs/gradient-style.md](docs/gradient-style.md)**。
+
+---
+
+【小狼毫】輸入法
 ================
 
 基於 中州韻輸入法引擎／Rime Input Method Engine 等開源技術

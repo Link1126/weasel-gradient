@@ -54,6 +54,7 @@ class WeaselPanel {
                       float radius,
                       uint32_t border,
                       uint32_t back_color,
+                      uint32_t back_color_end,
                       uint32_t shadow_color,
                       uint32_t border_color,
                       const IsToRoundStruct& roundInfo);

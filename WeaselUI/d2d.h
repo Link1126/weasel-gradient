@@ -18,6 +18,7 @@
 #include <mutex>
 #include <string>
 #include <utility>
+#include <vector>
 #include <WeaselUtility.h>
 
 namespace weasel {
@@ -146,6 +147,15 @@ struct D2D {
                        uint32_t radius,
                        IsToRoundStruct roundInfo,
                        bool to_blur = false);
+  // Fill with a linear gradient between color_begin and color_end.
+  // angle uses UIStyle::GradientAngle; shadows (to_blur) stay solid on purpose.
+  HRESULT FillGeometryGradient(const CRect& rect,
+                               uint32_t color_begin,
+                               uint32_t color_end,
+                               int angle,
+                               uint32_t radius,
+                               IsToRoundStruct roundInfo,
+                               bool to_blur = false);
   HRESULT DrawTextLayout(ComPtr<IDWriteTextLayout> pTextLayout,
                          float x,
                          float y,
@@ -168,6 +178,19 @@ struct D2D {
   PtTextFormat pCommentFormat;
   ComPtr<IDWriteFactory2> m_pWriteFactory;
   ComPtr<ID2D1SolidColorBrush> m_pBrush;
+  // Gradient brushes are cached per (begin,end,angle) triple: a window can show
+  // its own background gradient and the hilited candidate bar gradient in the
+  // same frame, so a single cached brush would evict itself every frame.
+  // All entries are device dependent and freed by ClearDeviceDependentCaches().
+  struct GradientBrushCacheEntry {
+    uint32_t color_begin;
+    uint32_t color_end;
+    int angle;
+    ComPtr<ID2D1GradientStopCollection> stops;
+    ComPtr<ID2D1LinearGradientBrush> brush;
+  };
+  static constexpr size_t kMaxGradientBrushEntries = 8;
+  std::vector<GradientBrushCacheEntry> m_gradientBrushes;
   HICON cachedIcon = nullptr;
   ComPtr<ID2D1Bitmap1> cachedIconBitmap;
   struct CachedTextFormat {

@@ -106,9 +106,10 @@ inline bool ParseColorValue(const std::string& text,
 }
 
 // The canonical list of user-editable color keys, in display order.
-inline const std::array<const char*, 22>& GetColorKeys() {
-  static const std::array<const char*, 22> keys = {
+inline const std::array<const char*, 24>& GetColorKeys() {
+  static const std::array<const char*, 24> keys = {
       "back_color",
+      "back_color_end",
       "shadow_color",
       "prevpage_color",
       "nextpage_color",
@@ -120,6 +121,7 @@ inline const std::array<const char*, 22>& GetColorKeys() {
       "hilited_back_color",
       "hilited_candidate_text_color",
       "hilited_candidate_back_color",
+      "hilited_candidate_back_color_end",
       "hilited_candidate_shadow_color",
       "hilited_shadow_color",
       "candidate_shadow_color",
@@ -139,6 +141,8 @@ inline const int* GetStyleColorField(const UIStyle& style,
                                      const std::string& key) {
   if (key == "back_color")
     return &style.back_color;
+  if (key == "back_color_end")
+    return &style.back_color_end;
   if (key == "shadow_color")
     return &style.shadow_color;
   if (key == "prevpage_color")
@@ -161,6 +165,8 @@ inline const int* GetStyleColorField(const UIStyle& style,
     return &style.hilited_candidate_text_color;
   if (key == "hilited_candidate_back_color")
     return &style.hilited_candidate_back_color;
+  if (key == "hilited_candidate_back_color_end")
+    return &style.hilited_candidate_back_color_end;
   if (key == "hilited_candidate_shadow_color")
     return &style.hilited_candidate_shadow_color;
   if (key == "hilited_shadow_color")

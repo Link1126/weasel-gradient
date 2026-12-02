@@ -217,6 +217,15 @@ struct UIStyle {
 
   enum LayoutAlignType { ALIGN_BOTTOM = 0, ALIGN_CENTER, ALIGN_TOP };
 
+  // direction of the optional background gradient
+  enum GradientAngle {
+    GRADIENT_TOP_TO_BOTTOM = 0,
+    GRADIENT_BOTTOM_TO_TOP,
+    GRADIENT_LEFT_TO_RIGHT,
+    GRADIENT_RIGHT_TO_LEFT,
+    GRADIENT_ANGLE_LAST
+  };
+
   // font face and font point settings
   std::wstring font_face;
   std::wstring label_font_face;
@@ -277,6 +286,7 @@ struct UIStyle {
   int label_text_color;
   int comment_text_color;
   int back_color;
+  int back_color_end;
   int shadow_color;
   int border_color;
   int hilited_text_color;
@@ -284,6 +294,7 @@ struct UIStyle {
   int hilited_shadow_color;
   int hilited_candidate_text_color;
   int hilited_candidate_back_color;
+  int hilited_candidate_back_color_end;
   int hilited_candidate_shadow_color;
   int hilited_candidate_border_color;
   int hilited_label_text_color;
@@ -291,6 +302,8 @@ struct UIStyle {
   int hilited_mark_color;
   int prevpage_color;
   int nextpage_color;
+  // shared direction for all *_color_end gradients
+  GradientAngle gradient_angle;
   // per client
   int client_caps;
   int baseline;
@@ -350,6 +363,7 @@ struct UIStyle {
         label_text_color(0),
         comment_text_color(0),
         back_color(0),
+        back_color_end(0),
         shadow_color(0),
         border_color(0),
         hilited_text_color(0),
@@ -357,6 +371,7 @@ struct UIStyle {
         hilited_shadow_color(0),
         hilited_candidate_text_color(0),
         hilited_candidate_back_color(0),
+        hilited_candidate_back_color_end(0),
         hilited_candidate_shadow_color(0),
         hilited_candidate_border_color(0),
         hilited_label_text_color(0),
@@ -364,6 +379,7 @@ struct UIStyle {
         hilited_mark_color(0),
         prevpage_color(0),
         nextpage_color(0),
+        gradient_angle(GRADIENT_TOP_TO_BOTTOM),
         baseline(0),
         linespacing(0),
         client_caps(0) {}
@@ -414,19 +430,24 @@ struct UIStyle {
         hilited_candidate_border_color != st.hilited_candidate_border_color ||
         label_text_color != st.label_text_color ||
         comment_text_color != st.comment_text_color ||
-        back_color != st.back_color || shadow_color != st.shadow_color ||
+        back_color != st.back_color ||
+        back_color_end != st.back_color_end ||
+        shadow_color != st.shadow_color ||
         border_color != st.border_color ||
         hilited_text_color != st.hilited_text_color ||
         hilited_back_color != st.hilited_back_color ||
         hilited_shadow_color != st.hilited_shadow_color ||
         hilited_candidate_text_color != st.hilited_candidate_text_color ||
         hilited_candidate_back_color != st.hilited_candidate_back_color ||
+        hilited_candidate_back_color_end !=
+            st.hilited_candidate_back_color_end ||
         hilited_candidate_shadow_color != st.hilited_candidate_shadow_color ||
         hilited_label_text_color != st.hilited_label_text_color ||
         hilited_comment_text_color != st.hilited_comment_text_color ||
         hilited_mark_color != st.hilited_mark_color ||
         prevpage_color != st.prevpage_color ||
-        nextpage_color != st.nextpage_color || client_caps != st.client_caps);
+        nextpage_color != st.nextpage_color ||
+        gradient_angle != st.gradient_angle || client_caps != st.client_caps);
   }
 };
 }  // namespace weasel
@@ -489,6 +510,7 @@ void serialize(Archive& ar, weasel::UIStyle& s, const unsigned int version) {
   ar & s.label_text_color;
   ar & s.comment_text_color;
   ar & s.back_color;
+  ar & s.back_color_end;
   ar & s.shadow_color;
   ar & s.border_color;
   ar & s.hilited_text_color;
@@ -496,6 +518,7 @@ void serialize(Archive& ar, weasel::UIStyle& s, const unsigned int version) {
   ar & s.hilited_shadow_color;
   ar & s.hilited_candidate_text_color;
   ar & s.hilited_candidate_back_color;
+  ar & s.hilited_candidate_back_color_end;
   ar & s.hilited_candidate_shadow_color;
   ar & s.hilited_candidate_border_color;
   ar & s.hilited_label_text_color;
@@ -503,6 +526,7 @@ void serialize(Archive& ar, weasel::UIStyle& s, const unsigned int version) {
   ar & s.hilited_mark_color;
   ar & s.prevpage_color;
   ar & s.nextpage_color;
+  ar & s.gradient_angle;
   // per client
   ar & s.client_caps;
   ar & s.baseline;

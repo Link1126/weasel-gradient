@@ -131,6 +131,10 @@ void DeviceResources::Reset() {
 // implementation of D2D::ClearDeviceDependentCaches declared in header
 void D2D::ClearDeviceDependentCaches() {
   std::lock_guard<std::mutex> lk(cacheMutex);
+  // gradient brushes are created from the device context, so they must be
+  // dropped whenever dc is recreated, otherwise a stale brush would be used
+  // against a dead device
+  m_gradientBrushes.clear();
   // text formats created from IDWriteFactory are generally immutable and can
   // survive device reset; however if DWriteFactory is reset, clear cache
   if (!m_pWriteFactory) {
@@ -202,6 +206,7 @@ D2D::~D2D() {
                  d2Device, dc, surface, bitmap, dcompDevice, target, visual,
                  pPreeditFormat, pLabelFormat, pTextFormat, pCommentFormat,
                  m_pWriteFactory, m_pBrush);
+  m_gradientBrushes.clear();
   textFormatCache.clear();
 }
 
@@ -213,7 +218,8 @@ void D2D::InitDirect2D() {
   m_hWnd = hwnd;
   dc.Reset();
   m_pBrush.Reset();
-  // clear device-dependent caches before reinitializing
+  // clear device-dependent caches before reinitializing (this also drops the
+  // gradient brush cache)
   ClearDeviceDependentCaches();
   cachedIcon = nullptr;
   cachedIconBitmap.Reset();
@@ -1055,6 +1061,117 @@ HRESULT D2D::FillGeometry(const CRect& rect,
     }
     dc->FillGeometry(pGeometry.Get(), m_pBrush.Get());
   }
+  return S_OK;
+}
+
+HRESULT D2D::FillGeometryGradient(const CRect& rect,
+                                  uint32_t color_begin,
+                                  uint32_t color_end,
+                                  int angle,
+                                  uint32_t radius,
+                                  IsToRoundStruct roundInfo,
+                                  bool to_blur) {
+  if (!dc || !d2Factory)
+    return E_POINTER;
+  // skip only when both ends are fully transparent, a fade-out to transparent
+  // must still be drawn
+  if (((color_begin >> 24) & 0xFF) == 0 && ((color_end >> 24) & 0xFF) == 0)
+    return S_OK;
+  // blurring a gradient only smears the shadow edge: keep shadows solid
+  if (to_blur)
+    return FillGeometry(rect, color_begin, radius, roundInfo, true);
+
+  // look up a brush for this (begin,end,angle) triple; the window background
+  // and the hilited candidate bar can both be gradient in the same frame, so
+  // every distinct triple gets its own cached brush instead of evicting one
+  ID2D1LinearGradientBrush* pGradientBrush = nullptr;
+  for (size_t i = 0; i < m_gradientBrushes.size(); ++i) {
+    const GradientBrushCacheEntry& entry = m_gradientBrushes[i];
+    if (entry.brush && entry.stops && entry.color_begin == color_begin &&
+        entry.color_end == color_end && entry.angle == angle) {
+      pGradientBrush = entry.brush.Get();
+      break;
+    }
+  }
+  if (!pGradientBrush) {
+    // the live set is tiny (a couple of schemes at most); drop everything
+    // rather than growing unbounded when a theme animates its colors
+    if (m_gradientBrushes.size() >= kMaxGradientBrushEntries)
+      m_gradientBrushes.clear();
+    // colors are packed as 0xAABBGGRR, same layout as SetBrushColor
+    D2D1_GRADIENT_STOP stops[2] = {};
+    stops[0].position = 0.0f;
+    stops[0].color = D2D1::ColorF((color_begin & 0xFF) / 255.0f,
+                                  ((color_begin >> 8) & 0xFF) / 255.0f,
+                                  ((color_begin >> 16) & 0xFF) / 255.0f,
+                                  ((color_begin >> 24) & 0xFF) / 255.0f);
+    stops[1].position = 1.0f;
+    stops[1].color = D2D1::ColorF((color_end & 0xFF) / 255.0f,
+                                  ((color_end >> 8) & 0xFF) / 255.0f,
+                                  ((color_end >> 16) & 0xFF) / 255.0f,
+                                  ((color_end >> 24) & 0xFF) / 255.0f);
+    GradientBrushCacheEntry entry{};
+    entry.color_begin = color_begin;
+    entry.color_end = color_end;
+    entry.angle = angle;
+    HRESULT hr = dc->CreateGradientStopCollection(
+        stops, 2, D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_CLAMP, &entry.stops);
+    if (FAILED(hr)) {
+      DEBUG << "CreateGradientStopCollection failed: " << HRESULTToString(hr);
+      return hr;
+    }
+    // endpoints are fixed per fill below, the initial ones are placeholders
+    hr = dc->CreateLinearGradientBrush(
+        D2D1::LinearGradientBrushProperties(D2D1::Point2F(0, 0),
+                                            D2D1::Point2F(0, 1)),
+        entry.stops.Get(), &entry.brush);
+    if (FAILED(hr)) {
+      DEBUG << "CreateLinearGradientBrush failed: " << HRESULTToString(hr);
+      return hr;
+    }
+    m_gradientBrushes.push_back(std::move(entry));
+    pGradientBrush = m_gradientBrushes.back().brush.Get();
+  }
+
+  const float l = static_cast<float>(rect.left);
+  const float t = static_cast<float>(rect.top);
+  const float rt = static_cast<float>(rect.right);
+  const float bt = static_cast<float>(rect.bottom);
+  const float cx = (l + rt) / 2.0f;
+  const float cy = (t + bt) / 2.0f;
+  D2D1_POINT_2F start = D2D1::Point2F(cx, t);
+  D2D1_POINT_2F end = D2D1::Point2F(cx, bt);
+  switch (angle) {
+    case UIStyle::GRADIENT_BOTTOM_TO_TOP:
+      start = D2D1::Point2F(cx, bt);
+      end = D2D1::Point2F(cx, t);
+      break;
+    case UIStyle::GRADIENT_LEFT_TO_RIGHT:
+      start = D2D1::Point2F(l, cy);
+      end = D2D1::Point2F(rt, cy);
+      break;
+    case UIStyle::GRADIENT_RIGHT_TO_LEFT:
+      start = D2D1::Point2F(rt, cy);
+      end = D2D1::Point2F(l, cy);
+      break;
+    default:
+      break;
+  }
+  pGradientBrush->SetStartPoint(start);
+  pGradientBrush->SetEndPoint(end);
+
+  if (radius == 0) {
+    D2D1_RECT_F rf{l, t, rt, bt};
+    dc->FillRectangle(&rf, pGradientBrush);
+    return S_OK;
+  }
+  ComPtr<ID2D1PathGeometry> pGeometry;
+  HRESULT hr = CreateRoundedRectanglePath(rect, radius, roundInfo, pGeometry);
+  if (FAILED(hr)) {
+    DEBUG << "CreateRoundedRectanglePath failed: " << HRESULTToString(hr);
+    return hr;
+  }
+  dc->FillGeometry(pGeometry.Get(), pGradientBrush);
   return S_OK;
 }
 
