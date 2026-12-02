@@ -30,21 +30,49 @@
 
 ### 🛠 自定义渐变配色写法
 
-在 `weasel.custom.yaml` 中为任意配色新增以下字段即可（颜色默认为 `0xAABBGGRR` ABGR 格式，不填 `*_color_end` 则保持纯色）：
+在 `%AppData%\Rime\weasel.custom.yaml` 中添加以下配置，修改后右键托盘「**重新部署**」即可生效（颜色默认为 `0xAABBGGRR` ABGR 格式，也可通过 `color_format: argb` 改为常见 ARGB）：
 
 ```yaml
 patch:
+  # 指定当前启用的配色方案 ID
   style/color_scheme: my_gradient
+  # 定义一套名为 my_gradient 的渐变配色
   preset_color_schemes/my_gradient:
-    name: 我的渐变
-    back_color: 0xf42e221e
-    back_color_end: 0xf448342d
-    gradient_angle: top_to_bottom   # 可选: top_to_bottom | bottom_to_top | left_to_right | right_to_left
-    hilited_candidate_back_color: 0xffd9904a
-    hilited_candidate_back_color_end: 0xfff65c8b
+    name: 我的渐变                            # 在「外观设定」中显示的名称
+    color_format: abgr                        # 颜色格式: abgr(默认) | argb | rgba
+    gradient_angle: top_to_bottom             # 渐变方向（4种取值见下方说明表）
+
+    # 1) 候选窗主背景渐变（不写 back_color_end 则保持纯色）
+    back_color: 0xf42e221e                    # 背景起始色（不透明度约 96%）
+    back_color_end: 0xf448342d                # 背景结束色
+    border_color: 0xff52443a                  # 候选窗边框颜色
+
+    # 2) 高亮候选条渐变（不写 *_end 则保持纯色）
+    hilited_candidate_back_color: 0xffd9904a      # 选中候选条起始色
+    hilited_candidate_back_color_end: 0xfff65c8b  # 选中候选条结束色
+
+    # 3) 文字与编码色（深色背景建议配浅色文字以保证对比度）
+    text_color: 0xfff5ece4                    # 编码区文字颜色
+    hilited_text_color: 0xfffac578            # 高亮编码文字颜色
+    hilited_back_color: 0x00000000            # 编码底色（全透明以透出主背景渐变）
+    candidate_text_color: 0xfff5ece4          # 普通候选词文字颜色
+    hilited_candidate_text_color: 0xffffffff  # 选中候选词文字颜色
+    label_color: 0xffb09b88                   # 候选序号颜色
+    comment_text_color: 0xffb09b88            # 候选注释/拼音提示颜色
 ```
 
-更多细节与颜色键说明见 **[docs/gradient-style.md](docs/gradient-style.md)**。
+#### 参数说明表
+
+| 参数名 | 作用说明 | 可选值 / 备注 |
+| --- | --- | --- |
+| `back_color` | 候选窗主背景**起始色** | 默认 `abgr` 格式（`0xAABBGGRR`），建议 Alpha 保持 `0xE0` 以上 |
+| `back_color_end` | 候选窗主背景**结束色** | 省略或与 `back_color` 相同时不启用背景渐变 |
+| `hilited_candidate_back_color` | 高亮候选条**起始色** | 当前选中第 1 项（或方向键选中项）的底色起点 |
+| `hilited_candidate_back_color_end` | 高亮候选条**结束色** | 省略或与起始色相同时不启用候选条渐变 |
+| `gradient_angle` | 统一控制上述两处渐变的**方向** | `top_to_bottom`（默认，上→下）<br>`bottom_to_top`（下→上）<br>`left_to_right`（左→右）<br>`right_to_left`（右→左） |
+| `color_format` | 指定当前方案的颜色字节序 | `abgr`（小狼毫默认，蓝绿红）、`argb`（网页常见红绿蓝）、`rgba` |
+
+> 只想给现有皮肤加渐变时，也可以单独覆盖（例如仅给默认皮肤追加 `back_color_end` 与 `gradient_angle`）。更多原理与进阶写法见 **[docs/gradient-style.md](docs/gradient-style.md)**。
 
 ---
 
