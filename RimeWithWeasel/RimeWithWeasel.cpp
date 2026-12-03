@@ -1421,10 +1421,9 @@ static bool _UpdateUIStyleColor(RimeConfig* config,
          {"bottom_to_top", UIStyle::GRADIENT_BOTTOM_TO_TOP},
          {"left_to_right", UIStyle::GRADIENT_LEFT_TO_RIGHT},
          {"right_to_left", UIStyle::GRADIENT_RIGHT_TO_LEFT}}};
-    _RimeParseStringOptWithFallback(config,
-                                    (prefix + "/gradient_angle").c_str(),
-                                    style.gradient_angle, _gradientAngleArr,
-                                    UIStyle::GRADIENT_TOP_TO_BOTTOM);
+    _RimeParseStringOptWithFallback(
+        config, (prefix + "/gradient_angle").c_str(), style.gradient_angle,
+        _gradientAngleArr, UIStyle::GRADIENT_TOP_TO_BOTTOM);
     return true;
   }
   return false;

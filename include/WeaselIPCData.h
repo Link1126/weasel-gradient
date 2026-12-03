@@ -430,10 +430,8 @@ struct UIStyle {
         hilited_candidate_border_color != st.hilited_candidate_border_color ||
         label_text_color != st.label_text_color ||
         comment_text_color != st.comment_text_color ||
-        back_color != st.back_color ||
-        back_color_end != st.back_color_end ||
-        shadow_color != st.shadow_color ||
-        border_color != st.border_color ||
+        back_color != st.back_color || back_color_end != st.back_color_end ||
+        shadow_color != st.shadow_color || border_color != st.border_color ||
         hilited_text_color != st.hilited_text_color ||
         hilited_back_color != st.hilited_back_color ||
         hilited_shadow_color != st.hilited_shadow_color ||
