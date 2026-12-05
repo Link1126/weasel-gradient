@@ -21,9 +21,9 @@ A custom Direct2D multi-stop linear gradient and high-DPI surface texture editio
 
 > You can also open [docs/theme-preview.html](docs/theme-preview.html) locally in a browser to preview live, adjust opacity/scale/angle, and copy YAML snippets.
 
-| Obsidian Silver (`grain`)<br>`obsidian_silver` | Indigo Hour (`hatching`)<br>`indigo_hour` | Kelp Grain (`grain`)<br>`kelp_fluted` |
+| Obsidian Silver (`grain`)<br>`obsidian_silver` | Indigo Hour (`hatching`)<br>`indigo_hour` | Kelp Grain (`grain`)<br>`kelp_grain` |
 | :---: | :---: | :---: |
-| ![Obsidian Silver](docs/previews/obsidian_silver.svg) | ![Indigo Hour](docs/previews/indigo_hour.svg) | ![Kelp Grain](docs/previews/kelp_fluted.svg) |
+| ![Obsidian Silver](docs/previews/obsidian_silver.svg) | ![Indigo Hour](docs/previews/indigo_hour.svg) | ![Kelp Grain](docs/previews/kelp_grain.svg) |
 
 | Moon Haze (`grain`)<br>`moon_haze` | Low Tide (`dither`)<br>`low_tide` | Harbor Dawn (`dots`)<br>`harbor_dawn` |
 | :---: | :---: | :---: |

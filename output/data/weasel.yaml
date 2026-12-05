@@ -238,7 +238,7 @@ preset_color_schemes:
     hilited_label_color: 0xFFF7E3EA
     hilited_comment_text_color: 0xFFF7E3EA
 
-  kelp_fluted:
+  kelp_grain:
     name: 深海微粒／Kelp Grain
     author: Weasel Gradient Mod
     color_format: argb
@@ -263,7 +263,7 @@ preset_color_schemes:
     hilited_comment_text_color: 0xFFE0F2E6
 
   moon_haze:
-    name: 月霭银绸／Moon Haze
+    name: 月霭雾砂／Moon Haze
     author: Weasel Gradient Mod
     color_format: argb
     gradient_angle: left_to_right
@@ -287,7 +287,7 @@ preset_color_schemes:
     hilited_comment_text_color: 0xFFCBD2E0
 
   low_tide:
-    name: 退潮浅浪／Low Tide
+    name: 退潮碧格／Low Tide
     author: Weasel Gradient Mod
     color_format: argb
     gradient_angle: left_to_right

@@ -121,11 +121,11 @@ patch:
 
 | 方案 ID | 中文名称 | 基调 | 纹理 | 主背景色标 | 选中条风格 |
 | --- | --- | --- | --- | --- | --- |
-| `obsidian_silver` | 曜石银砂 | 深色 | `grain` | 深曜石炭黑 3 色 | 拉丝钛银 4 色（暗黑旗舰） |
+| `obsidian_silver` | 曜石银砂 | 深色 | `grain` | 深曜石炭黑 3 色 | 磨砂钛银 4 色（暗黑旗舰） |
 | `indigo_hour` | 靛蓝暮刻 | 深色 | `hatching` | 暮夜深靛 4 色 | 紫罗兰 → 落日珊瑚 4 色 |
-| `kelp_fluted` | 深海微粒 | 深色 | `grain` | 深渊墨绿 4 色 | 孔雀翡翠 → 暖金 4 色 |
-| `moon_haze` | 月霭银绸 | 浅色 | `grain` | 珍珠暖雾 → 银蓝 4 色 | 枪灰阳极银灰 4 色 |
-| `low_tide` | 退潮浅浪 | 深色 | `dither` | 深海湛蓝 4 色 | 荧光青碧 → 海沫绿 4 色 |
+| `kelp_grain` | 深海微粒 | 深色 | `grain` | 深渊墨绿 4 色 | 孔雀翡翠 → 暖金 4 色 |
+| `moon_haze` | 月霭雾砂 | 浅色 | `grain` | 珍珠暖雾 → 银蓝 4 色 | 枪灰阳极银灰 4 色 |
+| `low_tide` | 退潮碧格 | 深色 | `dither` | 深海湛蓝 4 色 | 荧光青碧 → 海沫绿 4 色 |
 | `harbor_dawn` | 港湾微光 | 深色 | `dots` | 午夜港湾蓝 4 色 | 蓝宝石 → 霞粉 4 色 |
 | `shrine_gate` | 朱红鸟居 | 深色 | `scanlines` | 漆器玄黑 4 色 | 朱红鸟居 → 绯橙 4 色 |
 | `autumn_ridge` | 秋日山脊 | 深色 | `halftone` | 深焙胡桃 4 色 | 京都红枫 → 暖琥珀 4 色 |
@@ -135,12 +135,12 @@ patch:
 
 | 方案 ID | 中文名称 | 基调 | 渐变方向 | 色彩风格 |
 | --- | --- | --- | --- | --- |
-| `gradient_daylight` | 晨曦微蓝 | 浅色 | `top_to_bottom` | 浅暖白底 + 暖橙绯红选中条 |
-| `gradient_night` | 暮夜极光 | 深色 | `top_to_bottom` | 深褐夜空底 + 金橙玫红选中条 |
-| `gradient_aurora` | 极光青紫 | 深色 | `left_to_right` | 暗铜青紫底 + 琥珀翠绿选中条 |
-| `gradient_sakura` | 樱粉晚霞 | 浅色 | `left_to_right` | 淡樱粉底 + 靛紫品红选中条 |
-| `gradient_mint` | 薄荷清风 | 浅色 | `top_to_bottom` | 浅薄荷底 + 柠绿青翠选中条 |
-| `gradient_obsidian` | 黑曜鎏金 | 深色 | `bottom_to_top` | 黑曜深灰底 + 天蓝渐变选中条 |
+| `gradient_daylight` | 晨曦微蓝 | 浅色 | `top_to_bottom` | 浅冰蓝白底 + 天蓝靛青选中条 |
+| `gradient_night` | 暮夜极光 | 深色 | `top_to_bottom` | 深靛夜空底 + 极光蓝紫选中条 |
+| `gradient_aurora` | 极光青紫 | 深色 | `left_to_right` | 深青暗紫底 + 青蓝翡翠选中条 |
+| `gradient_sakura` | 樱粉晚霞 | 浅色 | `left_to_right` | 淡樱粉白底 + 玫红晚霞选中条 |
+| `gradient_mint` | 薄荷清风 | 浅色 | `top_to_bottom` | 浅薄荷白底 + 青碧翠绿选中条 |
+| `gradient_obsidian` | 黑曜鎏金 | 深色 | `bottom_to_top` | 黑曜深灰底 + 琥珀鎏金选中条 |
 
 ---
 

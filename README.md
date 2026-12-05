@@ -21,13 +21,13 @@
 
 > 本地也可直接打开 [docs/theme-preview.html](docs/theme-preview.html) 在浏览器中实时预览、调节透明度/密度与渐变方向并一键复制 YAML。
 
-| 曜石银砂（暗黑银砂）<br>`obsidian_silver` | 靛蓝暮刻（斜纹拉丝）<br>`indigo_hour` | 深海微粒（胶片颗粒）<br>`kelp_fluted` |
+| 曜石银砂（胶片颗粒）<br>`obsidian_silver` | 靛蓝暮刻（斜纹拉丝）<br>`indigo_hour` | 深海微粒（胶片颗粒）<br>`kelp_grain` |
 | :---: | :---: | :---: |
-| ![曜石银砂](docs/previews/obsidian_silver.svg) | ![靛蓝暮刻](docs/previews/indigo_hour.svg) | ![深海微粒](docs/previews/kelp_fluted.svg) |
+| ![曜石银砂](docs/previews/obsidian_silver.svg) | ![靛蓝暮刻](docs/previews/indigo_hour.svg) | ![深海微粒](docs/previews/kelp_grain.svg) |
 
-| 月霭银绸（胶片颗粒）<br>`moon_haze` | 退潮浅浪（正交柔方点）<br>`low_tide` | 港湾微光（错位微点）<br>`harbor_dawn` |
+| 月霭雾砂（胶片颗粒）<br>`moon_haze` | 退潮碧格（正交柔方点）<br>`low_tide` | 港湾微光（错位微点）<br>`harbor_dawn` |
 | :---: | :---: | :---: |
-| ![月霭银绸](docs/previews/moon_haze.svg) | ![退潮浅浪](docs/previews/low_tide.svg) | ![港湾微光](docs/previews/harbor_dawn.svg) |
+| ![月霭雾砂](docs/previews/moon_haze.svg) | ![退潮碧格](docs/previews/low_tide.svg) | ![港湾微光](docs/previews/harbor_dawn.svg) |
 
 | 朱红鸟居（CRT 三原色）<br>`shrine_gate` | 秋日山脊（45° 网点半调）<br>`autumn_ridge` | 富士晨雾（正交柔方点）<br>`fuji_morning` |
 | :---: | :---: | :---: |
