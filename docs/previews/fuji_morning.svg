@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="220" viewBox="0 0 360 220">
+  <defs>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FCF3EC" stop-opacity="0.96"/>
+      <stop offset="33%" stop-color="#F7E7DF" stop-opacity="0.96"/>
+      <stop offset="67%" stop-color="#ECE5EC" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#E0E5F0" stop-opacity="0.96"/>
+    </linearGradient>
+    <linearGradient id="hl" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#344D85"/>
+      <stop offset="33%" stop-color="#4B65A0"/>
+      <stop offset="67%" stop-color="#697EB4"/>
+      <stop offset="100%" stop-color="#868BB6"/>
+    </linearGradient>
+    <pattern id="tex" width="6" height="6" patternUnits="userSpaceOnUse"><rect x="1.32" y="1.32" width="3.36" height="3.36" rx="0.72" fill="#ffffff" fill-opacity="0.12"/></pattern>
+  </defs>
+  <rect width="360" height="220" rx="12" fill="#e6e9ef"/>
+  <rect x="20" y="16" width="320" height="188" rx="10" fill="url(#bg)" stroke="#C5C8DC" stroke-width="1.2" filter="url(#sh)"/>
+  <g font-family="Microsoft YaHei, PingFang SC, Segoe UI, sans-serif">
+    <text x="36" y="46" font-size="16" font-weight="600" fill="#3A5082">jian bian</text>
+    <rect x="30" y="60" width="300" height="38" rx="6" fill="url(#hl)"/>
+    <rect x="30" y="60" width="300" height="38" rx="6" fill="url(#tex)" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1"/>
+    <text x="42" y="85" font-size="16" fill="#E0E8FA">1.</text>
+    <text x="64" y="85" font-size="17" font-weight="600" fill="#FFFFFF">渐变</text>
+    <text x="112" y="85" font-size="13" fill="#E0E8FA">[富士晨雾 · dither]</text>
+    <text x="42" y="126" font-size="16" fill="#636E8A">2.</text>
+    <text x="64" y="126" font-size="17" fill="#1A233A">简编</text>
+    <text x="42" y="162" font-size="16" fill="#636E8A">3.</text>
+    <text x="64" y="162" font-size="17" fill="#1A233A">坚边</text>
+    <text x="36" y="191" font-size="11" fill="#636E8A">hilited · dither 12% / 6px · fuji_morning</text>
+  </g>
+</svg>

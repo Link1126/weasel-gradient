@@ -3,16 +3,35 @@
 [![Download](https://img.shields.io/github/v/release/Link1126/weasel-gradient?include_prereleases&label=Download)](https://github.com/Link1126/weasel-gradient/releases)
 [![Build status](https://github.com/Link1126/weasel-gradient/actions/workflows/ci.yml/badge.svg)](https://github.com/Link1126/weasel-gradient/actions/workflows/ci.yml)
 
-基于官方 [Rime / Weasel](https://github.com/rime/weasel) 构建的 Windows 线性渐变主题定制版，完整适配 **Windows 10 / Windows 11**（x64 / x86 / ARM64）。
+基于官方 [Rime / Weasel](https://github.com/rime/weasel) 构建的 Windows 线性渐变与质感纹理主题定制版，完整适配 **Windows 10 / Windows 11**（x64 / x86 / ARM64）。
 
-### ✨ 更新内容
+### ✨ 核心特性
 
-- **Direct2D 线性渐变渲染**：支持候选窗主背景（`back_color` → `back_color_end`）与高亮候选条（`hilited_candidate_back_color` → `hilited_candidate_back_color_end`）线性渐变，支持 4 种方向（`top_to_bottom`、`bottom_to_top`、`left_to_right`、`right_to_left`）。
-- **内置 6 套精选渐变皮肤**：默认仅保留渐变主题（浅色默认 `gradient_daylight`、深色默认 `gradient_night`），老用户自定义纯色主题仍完全兼容。
-- **图形化外观设置同步**：在「输入法设定 → 外观设定」中可直接查看、修改并实时预览 `back_color_end` 与 `hilited_candidate_back_color_end`。
-- **防官方更新覆盖**：已禁用上游 WinSparkle 自动更新检查，避免更新后丢失渐变主题功能。
+- **多色标 Direct2D 线性渐变**：支持 `back_colors` / `hilited_candidate_back_colors`（2~8 色多段渐变）及经典双色 `*_color_end` 渐变，支持 4 种方向（`top_to_bottom`、`bottom_to_top`、`left_to_right`、`right_to_left`），Win10 / Win11 渲染完全一致。
+- **高 DPI 表面纹理 & 自定义 PNG 贴图**：内置 8 种程序化高清纹理（`grain`、`halftone`、`scanlines`、`dots`、`dither`、`hatching`、`fluted`、`waves`），默认采用「**纯净柔和主背景 + 仅选中行质感纹理**」（`texture_target: hilited`），兼顾候选词可读性与高级材质细节；支持 `texture_target: background / both` 与 `back_texture: image` 加载透明 PNG（平铺 `tile` / 铺满 `cover`）。
+- **内置 15 套渐变皮肤**：9 套多色标精选纹理主题（含暗黑旗舰「曜石银砂」`obsidian_silver`）+ 6 套经典纯净双色渐变皮肤，老用户原有纯色配置完全兼容。
+- **图形化外观设置同步**：可在「输入法设定 → 外观设定」中直接选择或微调主题。
+- **防官方自动覆盖**：已禁用上游 WinSparkle 更新检查，避免被官方版本覆盖丢失渐变能力。
 
-### 🎨 内置渐变主题预览
+### 🎨 主界面皮肤展示
+
+#### 1. 精选质感纹理主题（9 套 · 纯净底色 + 选中行微纹理，统一 `12%` / `6px`）
+
+> 本地也可直接打开 [docs/theme-preview.html](docs/theme-preview.html) 在浏览器中实时预览、调节透明度/密度与渐变方向并一键复制 YAML。
+
+| 曜石银砂（暗黑银砂）<br>`obsidian_silver` | 靛蓝暮刻（斜纹拉丝）<br>`indigo_hour` | 深海微粒（胶片颗粒）<br>`kelp_fluted` |
+| :---: | :---: | :---: |
+| ![曜石银砂](docs/previews/obsidian_silver.svg) | ![靛蓝暮刻](docs/previews/indigo_hour.svg) | ![深海微粒](docs/previews/kelp_fluted.svg) |
+
+| 月霭银绸（胶片颗粒）<br>`moon_haze` | 退潮浅浪（正交柔方点）<br>`low_tide` | 港湾微光（错位微点）<br>`harbor_dawn` |
+| :---: | :---: | :---: |
+| ![月霭银绸](docs/previews/moon_haze.svg) | ![退潮浅浪](docs/previews/low_tide.svg) | ![港湾微光](docs/previews/harbor_dawn.svg) |
+
+| 朱红鸟居（CRT 三原色）<br>`shrine_gate` | 秋日山脊（45° 网点半调）<br>`autumn_ridge` | 富士晨雾（正交柔方点）<br>`fuji_morning` |
+| :---: | :---: | :---: |
+| ![朱红鸟居](docs/previews/shrine_gate.svg) | ![秋日山脊](docs/previews/autumn_ridge.svg) | ![富士晨雾](docs/previews/fuji_morning.svg) |
+
+#### 2. 经典双色渐变主题（6 套 · 纯净无纹理）
 
 | 晨曦微蓝（浅色默认）<br>`gradient_daylight` | 暮夜极光（深色默认）<br>`gradient_night` | 极光青紫<br>`gradient_aurora` |
 | :---: | :---: | :---: |
@@ -22,57 +41,83 @@
 | :---: | :---: | :---: |
 | ![樱粉晚霞](docs/previews/gradient_sakura.svg) | ![薄荷清风](docs/previews/gradient_mint.svg) | ![黑曜鎏金](docs/previews/gradient_obsidian.svg) |
 
-### 📥 下载与安装
+### 📥 下载、安装与切换皮肤
 
-前往 **[Releases 页面](https://github.com/Link1126/weasel-gradient/releases)** 下载最新版 `weasel-*-installer.exe` 直接双击安装即可：
-- **新用户**：安装包自带朙月拼音等默认基础方案与词库，安装完成即可直接打字。
-- **已有小狼毫用户**：覆盖安装会自动保留 `%AppData%\Rime` 中的个人词库与配置。
-
-### 🛠 自定义渐变配色写法
-
-在 `%AppData%\Rime\weasel.custom.yaml` 中添加以下配置，修改后右键托盘「**重新部署**」即可生效（颜色默认为 `0xAABBGGRR` ABGR 格式，也可通过 `color_format: argb` 改为常见 ARGB）：
+1. 前往 **[Releases 页面](https://github.com/Link1126/weasel-gradient/releases)** 下载最新版 `weasel-*-installer.exe` 直接安装：
+   - **新用户**：自带基础输入方案与词库，安装完成即可使用。
+   - **覆盖升级**：自动保留 `%AppData%\Rime` 中的个人词库与配置；升级后建议重启已打开的软件（浏览器/Office 等）以便刷新内存中的 64/32 位 TSF `weasel.dll`。
+2. **切换内置皮肤**（二选一）：
+   - **图形界面**：右键托盘小狼毫图标 →「输入法设定」→「外观设定」直接点选（例如 **曜石银砂**、**靛蓝暮刻** 等）。
+   - **配置文件**：编辑 `%AppData%\Rime\weasel.custom.yaml`，修改后右键托盘「**重新部署**」：
 
 ```yaml
 patch:
-  # 指定当前启用的配色方案 ID
-  style/color_scheme: my_gradient
-  # 定义一套名为 my_gradient 的渐变配色
-  preset_color_schemes/my_gradient:
-    name: 我的渐变                            # 在「外观设定」中显示的名称
-    color_format: abgr                        # 颜色格式: abgr(默认) | argb | rgba
-    gradient_angle: top_to_bottom             # 渐变方向（4种取值见下方说明表）
+  style/color_scheme: obsidian_silver
+  style/color_scheme_dark: ""   # 若系统开启了 Windows 深色模式，建议清空此项，避免强制锁定为默认深色方案
+```
 
-    # 1) 候选窗主背景渐变（不写 back_color_end 则保持纯色）
-    back_color: 0xf42e221e                    # 背景起始色（不透明度约 96%）
-    back_color_end: 0xf448342d                # 背景结束色
-    border_color: 0xff52443a                  # 候选窗边框颜色
+### 🛠 自定义渐变与纹理写法
 
-    # 2) 高亮候选条渐变（不写 *_end 则保持纯色）
-    hilited_candidate_back_color: 0xffd9904a      # 选中候选条起始色
-    hilited_candidate_back_color_end: 0xfff65c8b  # 选中候选条结束色
+在 `%AppData%\Rime\weasel.custom.yaml` 中编写自定义配色（支持网页常见的 `color_format: argb` 或小狼毫默认 `abgr`），保存后右键托盘「**重新部署**」即可生效：
 
-    # 3) 文字与编码色（深色背景建议配浅色文字以保证对比度）
-    text_color: 0xfff5ece4                    # 编码区文字颜色
-    hilited_text_color: 0xfffac578            # 高亮编码文字颜色
-    hilited_back_color: 0x00000000            # 编码底色（全透明以透出主背景渐变）
-    candidate_text_color: 0xfff5ece4          # 普通候选词文字颜色
-    hilited_candidate_text_color: 0xffffffff  # 选中候选词文字颜色
-    label_color: 0xffb09b88                   # 候选序号颜色
-    comment_text_color: 0xffb09b88            # 候选注释/拼音提示颜色
+```yaml
+patch:
+  style/color_scheme: my_obsidian_silver
+  style/color_scheme_dark: ""
+
+  preset_color_schemes/my_obsidian_silver:
+    name: "我的曜石银砂"                       # 在「外观设定」中显示的名称
+    color_format: argb                        # 颜色格式: abgr(默认) | argb | rgba
+    gradient_angle: left_to_right             # 渐变方向（4 种取值见下方参数表）
+
+    # 1) 候选窗主背景（支持 2~8 色 back_colors，也可用双色 back_color + back_color_end）
+    back_colors: [0xF70E1015, 0xF7151820, 0xF71E232E]
+    border_color: 0xFF363D4D
+    shadow_color: 0x48000000
+
+    # 2) 高亮候选条多色标渐变（不写 *_end / *_colors 则为纯色）
+    hilited_candidate_back_colors: [0xFFC2CAD6, 0xFFE1E6EE, 0xFFF4F6FA, 0xFFCCD3DF]
+
+    # 3) 表面纹理（默认仅叠加在选中行高亮条上，保持主背景干净易读）
+    texture_target: hilited                   # hilited(仅选中行,默认) | background(全背景) | both
+    back_texture: grain                       # none|grain|halftone|scanlines|dots|dither|hatching|fluted|waves|image
+    back_texture_opacity: 12                  # 纹理不透明度 0~100（默认 12）
+    back_texture_scale: 6                     # 纹理周期密度 4~64 px（默认 12；精细推荐 6）
+    # back_texture_color: 0x00FFFFFF          # 可选：手动指定纹理着色（0 表示按底色明暗自动反差）
+    # back_texture_image: textures/my.png     # 当 back_texture: image 时指定自定义透明 PNG
+    # back_texture_mode: tile                 # tile(无缝平铺,默认) | cover(等比铺满)
+
+    # 4) 文字与编码颜色
+    text_color: 0xFFF2F5FA                    # 编码区文字颜色
+    hilited_text_color: 0xFFDCE3EE            # 高亮编码文字颜色
+    hilited_back_color: 0x00000000            # 编码底色（全透明以透出主背景）
+    candidate_text_color: 0xFFF2F5FA          # 普通候选词文字颜色
+    label_color: 0xFF8892A4                   # 候选序号颜色
+    comment_text_color: 0xFF8892A4            # 候选注释/提示颜色
+    hilited_candidate_text_color: 0xFF10131A  # 选中候选词文字颜色
+    hilited_label_color: 0xFF475060           # 选中候选序号颜色
+    hilited_comment_text_color: 0xFF475060    # 选中候选注释颜色
+    hilited_mark_color: 0xFF10131A            # 选中标记颜色
 ```
 
 #### 参数说明表
 
 | 参数名 | 作用说明 | 可选值 / 备注 |
 | --- | --- | --- |
-| `back_color` | 候选窗主背景**起始色** | 默认 `abgr` 格式（`0xAABBGGRR`），建议 Alpha 保持 `0xE0` 以上 |
-| `back_color_end` | 候选窗主背景**结束色** | 省略或与 `back_color` 相同时不启用背景渐变 |
-| `hilited_candidate_back_color` | 高亮候选条**起始色** | 当前选中第 1 项（或方向键选中项）的底色起点 |
-| `hilited_candidate_back_color_end` | 高亮候选条**结束色** | 省略或与起始色相同时不启用候选条渐变 |
-| `gradient_angle` | 统一控制上述两处渐变的**方向** | `top_to_bottom`（默认，上→下）<br>`bottom_to_top`（下→上）<br>`left_to_right`（左→右）<br>`right_to_left`（右→左） |
-| `color_format` | 指定当前方案的颜色字节序 | `abgr`（小狼毫默认，蓝绿红）、`argb`（网页常见红绿蓝）、`rgba` |
+| `back_colors` | 候选窗主背景**多色标列表** | 2~8 个颜色值 `[c1, c2, ...]`；存在时优先于双色 |
+| `back_color` / `back_color_end` | 候选窗主背景**双色起止色** | 省略 `*_end` 或两色相同时退回纯色 |
+| `hilited_candidate_back_colors` | 高亮候选条**多色标列表** | 2~8 个颜色值；也可继续使用 `hilited_candidate_back_color` / `*_end` |
+| `gradient_angle` | 统一控制上述两处渐变的**方向** | `top_to_bottom`（默认）、`bottom_to_top`、`left_to_right`、`right_to_left` |
+| `texture_target` | 表面纹理的**作用范围** | `hilited`（仅选中行，默认）、`background`（全背景）、`both` |
+| `back_texture` | 叠加的**表面纹理类型** | `none`、`grain`、`halftone`、`scanlines`、`dots`、`dither`、`hatching`、`fluted`、`waves`、`image` |
+| `back_texture_opacity` | 纹理叠加**不透明度** | `0`~`100`（默认 `12`） |
+| `back_texture_scale` | 纹理**周期密度 / 缩放** | `4`~`64` px（默认 `12`，推荐 `6`） |
+| `back_texture_color` | 手动指定纹理**着色** | 默认 `0`（自动按底层亮度选高反差浅色/深色；`halftone`/`scanlines`/`grain` 使用固定光学色彩） |
+| `back_texture_image` | 自定义透明 PNG **贴图路径** | 相对路径依次在 `%AppData%\Rime` 与安装目录 `data\` 查找；设置非空路径且未写 `back_texture` 时自动启用 `image` |
+| `back_texture_mode` | 自定义 PNG 的**适配方式** | `tile`（无缝平铺，推荐 2x 高清小图，默认）、`cover`（等比居中铺满） |
+| `color_format` | 指定当前方案的**颜色字节序** | `abgr`（小狼毫默认，蓝绿红）、`argb`（网页常见红绿蓝）、`rgba` |
 
-> 只想给现有皮肤加渐变时，也可以单独覆盖（例如仅给默认皮肤追加 `back_color_end` 与 `gradient_angle`）。更多原理与进阶写法见 **[docs/gradient-style.md](docs/gradient-style.md)**。
+> 完整配置手册、8 种纹理效果对照、内置 15 套皮肤速查、深色模式避坑与实现细节见 **[docs/gradient-style.md](docs/gradient-style.md)**。
 
 ---
 

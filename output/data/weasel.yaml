@@ -189,3 +189,219 @@ preset_color_schemes:
     hilited_comment_text_color: 0xff242c36
     hilited_candidate_back_color: 0xff0677d9
     hilited_candidate_back_color_end: 0xff0b9ef5
+
+  obsidian_silver:
+    name: 曜石银砂／Obsidian Silver
+    author: Weasel Gradient Mod
+    color_format: argb
+    gradient_angle: left_to_right
+    back_colors: [0xF70E1015, 0xF7151820, 0xF71E232E]
+    texture_target: hilited
+    back_texture: grain
+    back_texture_opacity: 12
+    back_texture_scale: 6
+    border_color: 0xFF363D4D
+    shadow_color: 0x48000000
+    text_color: 0xFFF2F5FA
+    label_color: 0xFF8892A4
+    comment_text_color: 0xFF8892A4
+    candidate_text_color: 0xFFF2F5FA
+    candidate_back_color: 0x00000000
+    hilited_text_color: 0xFFDCE3EE
+    hilited_back_color: 0x00000000
+    hilited_candidate_back_colors: [0xFFC2CAD6, 0xFFE1E6EE, 0xFFF4F6FA, 0xFFCCD3DF]
+    hilited_candidate_text_color: 0xFF10131A
+    hilited_label_color: 0xFF475060
+    hilited_comment_text_color: 0xFF475060
+
+  indigo_hour:
+    name: 靛蓝暮刻／Indigo Hour
+    author: Weasel Gradient Mod
+    color_format: argb
+    gradient_angle: left_to_right
+    back_colors: [0xF511152C, 0xF51D2247, 0xF5302854, 0xF53E2D56]
+    texture_target: hilited
+    back_texture: hatching
+    back_texture_opacity: 12
+    back_texture_scale: 6
+    border_color: 0xFF5D5285
+    shadow_color: 0x40000000
+    text_color: 0xFFF4F5FC
+    label_color: 0xFFA6A3C9
+    comment_text_color: 0xFFA6A3C9
+    candidate_text_color: 0xFFF4F5FC
+    candidate_back_color: 0x00000000
+    hilited_text_color: 0xFFF6C6A8
+    hilited_back_color: 0x00000000
+    hilited_candidate_back_colors: [0xFF4B3F9E, 0xFF7E4FA8, 0xFFC46894, 0xFFE5978B]
+    hilited_candidate_text_color: 0xFFFFFFFF
+    hilited_label_color: 0xFFF7E3EA
+    hilited_comment_text_color: 0xFFF7E3EA
+
+  kelp_fluted:
+    name: 深海微粒／Kelp Grain
+    author: Weasel Gradient Mod
+    color_format: argb
+    gradient_angle: left_to_right
+    back_colors: [0xF5081310, 0xF50E241E, 0xF516352B, 0xF51F3E2F]
+    texture_target: hilited
+    back_texture: grain
+    back_texture_opacity: 12
+    back_texture_scale: 6
+    border_color: 0xFF3A6352
+    shadow_color: 0x40000000
+    text_color: 0xFFEDF7F1
+    label_color: 0xFF8CB2A0
+    comment_text_color: 0xFF8CB2A0
+    candidate_text_color: 0xFFEDF7F1
+    candidate_back_color: 0x00000000
+    hilited_text_color: 0xFFDFD99B
+    hilited_back_color: 0x00000000
+    hilited_candidate_back_colors: [0xFF166958, 0xFF26876C, 0xFF569F74, 0xFF9CB26C]
+    hilited_candidate_text_color: 0xFFFFFFFF
+    hilited_label_color: 0xFFE0F2E6
+    hilited_comment_text_color: 0xFFE0F2E6
+
+  moon_haze:
+    name: 月霭银绸／Moon Haze
+    author: Weasel Gradient Mod
+    color_format: argb
+    gradient_angle: left_to_right
+    back_colors: [0xF7F5F3EE, 0xF7ECEAE4, 0xF7E1E4EC, 0xF7D6DCE8]
+    texture_target: hilited
+    back_texture: grain
+    back_texture_opacity: 12
+    back_texture_scale: 6
+    border_color: 0xFFC0C6D4
+    shadow_color: 0x30000000
+    text_color: 0xFF191F2C
+    label_color: 0xFF667085
+    comment_text_color: 0xFF667085
+    candidate_text_color: 0xFF191F2C
+    candidate_back_color: 0x00000000
+    hilited_text_color: 0xFF2A344B
+    hilited_back_color: 0x00000000
+    hilited_candidate_back_colors: [0xFF232938, 0xFF333D52, 0xFF47536B, 0xFF58647D]
+    hilited_candidate_text_color: 0xFFF8F6F1
+    hilited_label_color: 0xFFCBD2E0
+    hilited_comment_text_color: 0xFFCBD2E0
+
+  low_tide:
+    name: 退潮浅浪／Low Tide
+    author: Weasel Gradient Mod
+    color_format: argb
+    gradient_angle: left_to_right
+    back_colors: [0xF507141F, 0xF50C2333, 0xF5123344, 0xF518404F]
+    texture_target: hilited
+    back_texture: dither
+    back_texture_opacity: 12
+    back_texture_scale: 6
+    border_color: 0xFF2D667A
+    shadow_color: 0x40000000
+    text_color: 0xFFECF9FC
+    label_color: 0xFF82B3C2
+    comment_text_color: 0xFF82B3C2
+    candidate_text_color: 0xFFECF9FC
+    candidate_back_color: 0x00000000
+    hilited_text_color: 0xFF9CEAE3
+    hilited_back_color: 0x00000000
+    hilited_candidate_back_colors: [0xFF0E627A, 0xFF17879C, 0xFF33A8AE, 0xFF6AC2B8]
+    hilited_candidate_text_color: 0xFFFFFFFF
+    hilited_label_color: 0xFFD9F6F7
+    hilited_comment_text_color: 0xFFD9F6F7
+
+  harbor_dawn:
+    name: 港湾微光／Harbor Dawn
+    author: Weasel Gradient Mod
+    color_format: argb
+    gradient_angle: left_to_right
+    back_colors: [0xF50C1324, 0xF5142038, 0xF5202B48, 0xF52E2F4C]
+    texture_target: hilited
+    back_texture: dots
+    back_texture_opacity: 12
+    back_texture_scale: 6
+    border_color: 0xFF485378
+    shadow_color: 0x40000000
+    text_color: 0xFFF2F5FA
+    label_color: 0xFF98A4C2
+    comment_text_color: 0xFF98A4C2
+    candidate_text_color: 0xFFF2F5FA
+    candidate_back_color: 0x00000000
+    hilited_text_color: 0xFFEAB9B0
+    hilited_back_color: 0x00000000
+    hilited_candidate_back_colors: [0xFF2A4B8D, 0xFF525E9E, 0xFF8E6D9C, 0xFFC48A94]
+    hilited_candidate_text_color: 0xFFFFFFFF
+    hilited_label_color: 0xFFEAE3F2
+    hilited_comment_text_color: 0xFFEAE3F2
+
+  shrine_gate:
+    name: 朱红鸟居／Shrine Gate
+    author: Weasel Gradient Mod
+    color_format: argb
+    gradient_angle: left_to_right
+    back_colors: [0xF5110D14, 0xF51E121B, 0xF52E1620, 0xF53A1A22]
+    texture_target: hilited
+    back_texture: scanlines
+    back_texture_opacity: 12
+    back_texture_scale: 6
+    border_color: 0xFF6E323D
+    shadow_color: 0x40000000
+    text_color: 0xFFFCF3F1
+    label_color: 0xFFBA9096
+    comment_text_color: 0xFFBA9096
+    candidate_text_color: 0xFFFCF3F1
+    candidate_back_color: 0x00000000
+    hilited_text_color: 0xFFF7AEA2
+    hilited_back_color: 0x00000000
+    hilited_candidate_back_colors: [0xFF8A1C2A, 0xFFB82E38, 0xFFDA4D45, 0xFFE8765A]
+    hilited_candidate_text_color: 0xFFFFFDFC
+    hilited_label_color: 0xFFFDE0D9
+    hilited_comment_text_color: 0xFFFDE0D9
+
+  autumn_ridge:
+    name: 秋日山脊／Autumn Ridge
+    author: Weasel Gradient Mod
+    color_format: argb
+    gradient_angle: left_to_right
+    back_colors: [0xF5160F0B, 0xF524160F, 0xF5331E13, 0xF53E2517]
+    texture_target: hilited
+    back_texture: halftone
+    back_texture_opacity: 12
+    back_texture_scale: 6
+    border_color: 0xFF6E442C
+    shadow_color: 0x40000000
+    text_color: 0xFFFDF6EE
+    label_color: 0xFFC29B80
+    comment_text_color: 0xFFC29B80
+    candidate_text_color: 0xFFFDF6EE
+    candidate_back_color: 0x00000000
+    hilited_text_color: 0xFFF6D28B
+    hilited_back_color: 0x00000000
+    hilited_candidate_back_colors: [0xFF8B3616, 0xFFBC5122, 0xFFDB7430, 0xFFE89B48]
+    hilited_candidate_text_color: 0xFFFFFBF5
+    hilited_label_color: 0xFFFBE6CA
+    hilited_comment_text_color: 0xFFFBE6CA
+
+  fuji_morning:
+    name: 富士晨雾／Fuji Morning
+    author: Weasel Gradient Mod
+    color_format: argb
+    gradient_angle: left_to_right
+    back_colors: [0xF7FCF3EC, 0xF7F7E7DF, 0xF7ECE5EC, 0xF7E0E5F0]
+    texture_target: hilited
+    back_texture: dither
+    back_texture_opacity: 12
+    back_texture_scale: 6
+    border_color: 0xFFC5C8DC
+    shadow_color: 0x20000000
+    text_color: 0xFF1A233A
+    label_color: 0xFF636E8A
+    comment_text_color: 0xFF636E8A
+    candidate_text_color: 0xFF1A233A
+    candidate_back_color: 0x00000000
+    hilited_text_color: 0xFF3A5082
+    hilited_back_color: 0x00000000
+    hilited_candidate_back_colors: [0xFF344D85, 0xFF4B65A0, 0xFF697EB4, 0xFF868BB6]
+    hilited_candidate_text_color: 0xFFFFFFFF
+    hilited_label_color: 0xFFE0E8FA
+    hilited_comment_text_color: 0xFFE0E8FA

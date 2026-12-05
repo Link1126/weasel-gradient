@@ -1,40 +1,107 @@
-# 候选窗线性渐变（Weasel / 小狼毫）
+# 小狼毫渐变与纹理主题使用手册（Weasel Gradient Handbook）
 
-给候选窗口加"线性渐变背景"的最小改造。范围只覆盖两处：
+基于官方 [Rime / Weasel](https://github.com/rime/weasel) 的纯 Direct2D 多色标线性渐变与高 DPI 表面纹理扩展，兼容 **Windows 10 / Windows 11**（x64 / x86 / ARM64），不依赖系统亚克力 / 云母模糊 API，保证所有系统版本下圆角、阴影与帧率完全稳定。
 
-| 位置 | 起始色键 | 结束色键 |
+---
+
+## 一、快速上手与重要约定
+
+### 1.1 切换内置皮肤
+
+- **图形界面**：右键托盘小狼毫图标 →「输入法设定」→「外观设定」，直接点选内置的 15 套渐变 / 纹理主题之一（或与现有双色/纯色主题混用）。
+- **配置文件**：编辑用户目录（默认为 `%AppData%\Rime`，便携版见安装设置中的 UserDir）下的 `weasel.custom.yaml`，保存后右键托盘「**重新部署**」。
+
+> **Windows 10 / 11 深色模式避坑提示**：系统开启深色主题后，Weasel 默认会读取 `style/color_scheme_dark`（原生配置为 `win11_dark`），导致你在「外观设定」或 `style/color_scheme` 里切换皮肤看起来“没有生效”。建议在 `weasel.custom.yaml` 中显式清空：
+>
+> ```yaml
+> patch:
+>   style/color_scheme: obsidian_silver
+>   style/color_scheme_dark: ""
+> ```
+
+### 1.2 兼容与渲染边界
+
+- **向后兼容**：不写 `*_color_end`、`back_colors` 与 `back_texture` 时，所有原生及第三方纯色皮肤渲染行为保持 100% 不变。
+- **多色标优先于双色**：同时配置 `back_colors`（至少 2 个有效颜色）与 `back_color` / `back_color_end` 时，优先使用 `back_colors`，并自动将首尾色同步回 `back_color` / `back_color_end` 以兼容旧配置接口。
+- **IPC 安全上限**：受限于 `WEASEL_IPC_BUFFER_SIZE`（4 KB），多色标列表最多读取 **8 个色标**，自定义 PNG 路径长度限制 **260 字符**，图片尺寸限制 **2048×2048 px**。
+- **阴影与局部保留纯色**：阴影模糊通道始终走纯色；鼠标 `hover` 半透明高亮、编码区背景（`hilited_back_color`）保持单色或纯渐变逻辑，不额外叠纹理以防阅读干扰。
+
+---
+
+## 二、YAML 配色与纹理详细说明
+
+### 2.1 颜色格式（`color_format`）
+
+支持三种字节序，未指定时默认使用小狼毫传统 `abgr`：
+
+| 取值 | 格式顺序 | 示例（纯红不透明） | 说明 |
+| --- | --- | --- | --- |
+| `abgr`（默认） | `0xAABBGGRR` | `0xFF0000FF` | 小狼毫传统配置文件格式 |
+| `argb` | `0xAARRGGBB` | `0xFFFF0000` | 与网页 CSS `#RRGGBB` 一致（最直观，推荐） |
+| `rgba` | `0xRRGGBBAA` | `0xFF0000FF` | 末尾两位为透明度 |
+
+### 2.2 线性渐变配置
+
+- **候选窗主背景**：`back_colors: [c1, c2, ..., c8]`（2~8 色）或双色 `back_color` + `back_color_end`。
+- **高亮候选条**：`hilited_candidate_back_colors: [c1, c2, ..., c8]`（2~8 色）或双色 `hilited_candidate_back_color` + `hilited_candidate_back_color_end`。
+- **渐变方向（`gradient_angle`）**：统一控制上述两处，支持：
+  - `top_to_bottom`（默认，上 → 下）
+  - `bottom_to_top`（下 → 上）
+  - `left_to_right`（左 → 右）
+  - `right_to_left`（右 → 左）
+
+### 2.3 表面纹理与作用范围（`texture_target` / `back_texture`）
+
+为了兼顾候选文字清晰度与触感材质细节，本版默认启用 **「方案 A：干净渐变底色 + 仅选中行质感纹理」**：
+
+| 键名 | 默认值 | 说明 |
 | --- | --- | --- |
-| 候选窗主背景 | `back_color` | `back_color_end` |
-| 高亮候选条 | `hilited_candidate_back_color` | `hilited_candidate_back_color_end` |
+| `texture_target` | `hilited` | `hilited`（仅选中行高亮条，默认）、`background`（仅主背景）、`both`（两者同时叠加） |
+| `back_texture` | `none` | 纹理类型，见下表 |
+| `back_texture_opacity` | `12` | 叠加不透明度 `0`~`100`；推荐 `12`（细腻耐看不过于抢眼） |
+| `back_texture_scale` | `6` | 周期密度 `4`~`64` px（源码默认缺省 `12`，内置 9 套主题统一设为 `6`）；自动按屏幕 DPI 缩放 |
+| `back_texture_color` | `0` | `0` 表示按底层参考色明暗自动反差选色；也可手动指定固定颜色 |
 
-方向由一个全局键 `gradient_angle` 统一控制，取值：`top_to_bottom`（默认）、`bottom_to_top`、`left_to_right`、`right_to_left`。
+> 提示：当 `texture_target` 包含 `hilited` 且当前方案未设置 `hilited_candidate_border_color`（透明）时，系统会自动为选中行高亮条绘制 `1px` `0x2EFFFFFF` 柔和内高光描边，提升立体质感。
 
-> 不涉及亚克力 / 云母毛玻璃，纯 Direct2D 渐变，对现有主题零破坏。
+#### 内置 8 种程序化高清纹理对照
 
-## 一、行为约定（兼容性）
+| `back_texture` 值 | 视觉效果描述 | 适用场景建议 |
+| --- | --- | --- |
+| `grain` | 128×128 无缝随机微粒（柔和黑白高光/暗粒，阳极氧化/胶片质感） | 深海墨绿、炭黑曜石银、雾灰等高质感素雅皮肤 |
+| `halftone` | 45° 网点半调印花（深色抗锯齿网点阵） | 暖橙、红枫、复古印刷感选中条 |
+| `scanlines` | CRT RGB 三原色荧光点阵与错位暗扫描线 | 朱红、赛博黑红等暗调高对比主题 |
+| `dots` | 错位柔和光晕微点阵 | 午夜蓝、港湾暮紫等冷暖过渡色 |
+| `dither` | 正交圆角小方点像素网格 | 清新青碧、浅色富士蓝紫等透亮主题 |
+| `hatching` | 45° 细斜纹拉丝织感 | 靛蓝暮紫、织物/金属拉丝风格 |
+| `fluted` | 竖向长虹玻璃光学棱纹（左侧高光带 + 右侧折射暗槽） | 大面积或长条状玻璃感叠加（`texture_target: both` / `hilited`） |
+| `waves` | 横向正弦丝绸波纹 | 水波、浅雾风格 |
 
-- **不写 `*_color_end` 就还是纯色**：解析时缺省回落到起始色，两者相等即不启用渐变，老皮肤完全不受影响。
-- **两端都全透明**才跳过绘制；**只有一端透明也照常画**（渐隐到透明是合法配色），不会被上层滤掉。
-- **渐变刷子按 `(起色, 止色, 角度)` 三元组各缓存一把**，上限 8 组、超限整体清空；因此主背景与高亮候选条同时开渐变时，不会每帧互相驱逐、反复重建画刷——这点在早期版本里是 bug：单刷子缓存会自逐，且 `uint64_t` 拼位 key 把 `color_begin` 的高 8 位 alpha 移位丢了，导致仅 alpha 不同的两套配色撞 key。
-- **阴影永远是纯色**：`to_blur` 分支会退回 `FillGeometry`，因为给高斯模糊喂渐变只会把阴影边缘糊成一片。
-- **hover 半透明高亮不启用渐变**：`HALF_ALPHA_COLOR` 的半透明叠加会偏色，故 hover 传同色作结束色。
-- 预编辑区高亮（`hilited_back_color`）、页码标记（`hilited_mark_color`）不在本次范围，也传同色，保持原样。
+### 2.4 使用自定义 PNG 纹理（`back_texture: image`）
 
-## 二、YAML 写法
-
-在 `weasel.yaml`（或 `*.custom.yaml`）里，任意皮肤下新增：
+任意支持透明通道的 PNG 均可直接作为纹理或背景图叠加：
 
 ```yaml
 patch:
-  preset_color_schemes/gradient_night:
-    back_color: 0xF0202020
-    back_color_end: 0xF03A3F52
-    gradient_angle: top_to_bottom
-    hilited_candidate_back_color: 0xF04A90D9
-    hilited_candidate_back_color_end: 0xF0A34AC8
+  preset_color_schemes/my_png_theme:
+    name: "自定义 PNG 纹理"
+    color_format: argb
+    back_colors: [0xF5121622, 0xF51D2335]
+    hilited_candidate_back_colors: [0xFF3A4B78, 0xFF6B7BA4]
+    texture_target: hilited           # 或 background / both
+    back_texture: image
+    back_texture_image: textures/brushed.png
+    back_texture_mode: tile           # tile(无缝平铺,默认) | cover(等比铺满)
+    back_texture_opacity: 16
+    back_texture_scale: 12            # 12 为 1:1 基准缩放（按 2x 高清素材缩放适配 4K DPI）
 ```
 
-只改一处渐变也行，例如只让主背景渐变、高亮条保持纯色：
+- **路径查找顺序**：若 `back_texture_image` 为相对路径，依次在 `用户文件夹\`（`WeaselUserDataPath`）和 `安装目录\data\`（`WeaselSharedDataPath`）中查找；也支持绝对路径。
+- 当配置了非空 `back_texture_image` 且未显式写 `back_texture` 时，自动切换为 `back_texture: image`。
+
+### 2.5 仅向现有皮肤追加局部渐变
+
+不想重写整套配色时，可以直接在 `weasel.custom.yaml` 里只覆盖几个键（例如给旧皮肤加双色渐变）：
 
 ```yaml
 patch:
@@ -44,62 +111,54 @@ patch:
     gradient_angle: left_to_right
 ```
 
-颜色格式与原有 `*_color` 完全一致：`0xAABBGGRR`（注意是 **ABGR**，不是常用的 ARGB）。建议 alpha 保持一致，半透明窗口叠渐变时不容易出边。
+---
 
-## 三、改动清单（6 个文件，+179 / -14 行）
+## 三、内置 15 套皮肤速查表
 
-1. `include/WeaselIPCData.h`
-   - 新增 `enum GradientAngle { GRADIENT_TOP_TO_BOTTOM, GRADIENT_BOTTOM_TO_TOP, GRADIENT_LEFT_TO_RIGHT, GRADIENT_RIGHT_TO_LEFT, GRADIENT_ANGLE_LAST };`
-   - `UIStyle` 新增 `int back_color_end;`、`int hilited_candidate_back_color_end;`、`GradientAngle gradient_angle;`
-   - 构造函数初始化、`operator!=` 比较、`boost::serialization::serialize` 三处同步补齐（**序列化这三行是关键**：样式靠 IPC 从 `WeaselServer` 传到 `weaselx64.dll`，漏了就完全看不到效果）。
-2. `RimeWithWeasel/RimeWithWeasel.cpp` —— `_UpdateUIStyleColor()` 里加两条 `COLOR(...)`，缺省值取起始色；再用 `_RimeParseStringOptWithFallback` 解析 `gradient_angle`，作用域是 `preset_color_schemes/<scheme>/gradient_angle`。
-3. `WeaselUI/d2d.h` —— 声明 `FillGeometryGradient(...)`；新增小缓存 `std::vector<GradientBrushCacheEntry>`（按 `(color_begin, color_end, angle)` 线性查找，`kMaxGradientBrushEntries = 8`，超限 `clear()`）。
-4. `WeaselUI/d2d.cpp` ——
-   - 实现 `FillGeometryGradient`：两端透明判定 → `to_blur` 退回纯色 → 按三元组查缓存，命中则复用，未命中则 `CreateGradientStopCollection`（2 stop，`D2D1_GAMMA_2_2`、`D2D1_EXTEND_MODE_CLAMP`）+ `CreateLinearGradientBrush` 入表 → 每次填充按 rect 与角度 `SetStartPoint/SetEndPoint` → `radius == 0` 走 `FillRectangle` 快路径，否则 `CreateRoundedRectanglePath` + `FillGeometry`。
-   - 释放三处齐活：`ClearDeviceDependentCaches()` 内 `m_gradientBrushes.clear()`（设备丢失的唯一收口，`InitDirect2D()` 在 `dc.Reset()` 后必调它）、`InitDirect2D()` 自身不再单独持有成员、`~D2D()` 里再 `clear()` 兜底。
-5. `WeaselUI/WeaselPanel.h` —— `_HighlightRect` 增加 `uint32_t back_color_end` 形参。
-6. `WeaselUI/WeaselPanel.cpp` —— `_HighlightRect` 改为 `COLORNOTTRANSPARENT(back_color) || COLORNOTTRANSPARENT(back_color_end)` 才进入绘制：两色不等走 `FillGeometryGradient`，相等走 `FillGeometry`；更新全部 4 个调用点（主背景、预编辑区、页码标记、`hilitefunc` lambda 及其 3 处调用）。
+> 所有预设方案源码位于 [`output/data/weasel.yaml`](../output/data/weasel.yaml)，实时预览可打开 [`docs/theme-preview.html`](theme-preview.html)。
 
-完整 diff 见同目录 `gradient-style.patch`（`git apply` 可直接打）。
+### 3.1 精选多色标纹理皮肤（9 套 · 统一 `hilited` / `12%` / `6px`）
 
-## 四、编译与验证
+| 方案 ID | 中文名称 | 基调 | 纹理 | 主背景色标 | 选中条风格 |
+| --- | --- | --- | --- | --- | --- |
+| `obsidian_silver` | 曜石银砂 | 深色 | `grain` | 深曜石炭黑 3 色 | 拉丝钛银 4 色（暗黑旗舰） |
+| `indigo_hour` | 靛蓝暮刻 | 深色 | `hatching` | 暮夜深靛 4 色 | 紫罗兰 → 落日珊瑚 4 色 |
+| `kelp_fluted` | 深海微粒 | 深色 | `grain` | 深渊墨绿 4 色 | 孔雀翡翠 → 暖金 4 色 |
+| `moon_haze` | 月霭银绸 | 浅色 | `grain` | 珍珠暖雾 → 银蓝 4 色 | 枪灰阳极银灰 4 色 |
+| `low_tide` | 退潮浅浪 | 深色 | `dither` | 深海湛蓝 4 色 | 荧光青碧 → 海沫绿 4 色 |
+| `harbor_dawn` | 港湾微光 | 深色 | `dots` | 午夜港湾蓝 4 色 | 蓝宝石 → 霞粉 4 色 |
+| `shrine_gate` | 朱红鸟居 | 深色 | `scanlines` | 漆器玄黑 4 色 | 朱红鸟居 → 绯橙 4 色 |
+| `autumn_ridge` | 秋日山脊 | 深色 | `halftone` | 深焙胡桃 4 色 | 京都红枫 → 暖琥珀 4 色 |
+| `fuji_morning` | 富士晨雾 | 浅色 | `dither` | 樱桃朝雾 → 淡紫 4 色 | 富士蓝紫 4 色 |
 
-一键编译（x64 Release，内部已封装 v143 工具集与 ATL 借用）：
+### 3.2 经典纯净双色渐变皮肤（6 套 · 无纹理）
 
-```bat
-D:\VSProject\rime\build-weasel-x64.bat
-```
+| 方案 ID | 中文名称 | 基调 | 渐变方向 | 色彩风格 |
+| --- | --- | --- | --- | --- |
+| `gradient_daylight` | 晨曦微蓝 | 浅色 | `top_to_bottom` | 浅暖白底 + 暖橙绯红选中条 |
+| `gradient_night` | 暮夜极光 | 深色 | `top_to_bottom` | 深褐夜空底 + 金橙玫红选中条 |
+| `gradient_aurora` | 极光青紫 | 深色 | `left_to_right` | 暗铜青紫底 + 琥珀翠绿选中条 |
+| `gradient_sakura` | 樱粉晚霞 | 浅色 | `left_to_right` | 淡樱粉底 + 靛紫品红选中条 |
+| `gradient_mint` | 薄荷清风 | 浅色 | `top_to_bottom` | 浅薄荷底 + 柠绿青翠选中条 |
+| `gradient_obsidian` | 黑曜鎏金 | 深色 | `bottom_to_top` | 黑曜深灰底 + 天蓝渐变选中条 |
 
-实测：0 错误 / 25 警告（全是既有的 C4244、C4267 隐式转换，属项目历史风格），耗时约 27 秒增量。产物：
+---
 
-- `output\WeaselServer.exe`（2,327,040 字节）
-- `output\weaselx64.dll`（1,095,680 字节）
-- `output\weasel.dll`（950,272 字节，32 位）
+## 四、常见问题排查（FAQ）
 
-### 部署路径陷阱（踩过，务必记住）
+1. **在「外观设定」或 `weasel.custom.yaml` 选了主题，候选项还是旧颜色？**
+   - 检查系统是否开启了 Windows 深色模式；确保 `weasel.custom.yaml` 中包含 `"style/color_scheme_dark": ""`，修改后重新部署。
+2. **覆盖安装新版本后，个别已打开的软件（例如浏览器、WPS）里候选窗错位或无纹理？**
+   - Weasel 通过 TSF 客户端 DLL（64 位 `System32\weasel.dll`、32 位 `SysWOW64\weasel.dll`）直接注入宿主进程渲染；已运行的程序在关闭重启前会继续保留旧版 DLL 映射。关闭并重开对应程序，或打开新记事本测试即可恢复正常。
+3. **主背景设半透明渐变时四周有隐约暗边？**
+   - 这是分层窗口 per-pixel alpha 的固有边缘现象，建议将背景颜色的 alpha 保持在 `0xE5`～`0xF7` 之间（如内置方案使用的 `0xF5` / `0xF7`）。
 
-**安装目录里的 `weaselx64.dll` 不是真正的生效点。** TSF 组件是按 `%SystemRoot%\system32\weasel.dll` 注册的（CLSID `{A3F4CDED-B1E9-41EE-9CA6-7B4D0DE6CB0A}`），安装脚本把 x64 版 dll **改名**放进 system32，32 位版放进 `%SystemRoot%\SysWOW64\weasel.dll`。exe 却留在安装目录（`C:\App\Rime\weasel-0.17.4\WeaselServer.exe`）。
+---
 
-所以正确替换清单是：
+## 五、C++ 核心实现与构建架构
 
-| 编译产物 | 目标 |
-| --- | --- |
-| `output\WeaselServer.exe` | `<安装目录>\WeaselServer.exe` |
-| `output\weaselx64.dll` | `C:\Windows\system32\weasel.dll`（**改名**，需管理员） |
-| `output\weasel.dll` | `C:\Windows\SysWOW64\weasel.dll`（**改名**，需管理员） |
-
-只换安装目录的 `weaselx64.dll` 是无效功。此时新 server 按新结构（多 3 个字段）序列化 `UIStyle`，旧 system32 客户端读越界，输入法启动瞬间弹 `IPC exception`：`boost::archive::archive_exception: input stream error`（抛点在 `WeaselIPC\Deserializer.h` 的 `TryDeserialize`）。
-
-dll 被 `explorer.exe` 及所有 TSF 感知进程映射，运行中无法覆盖；可行做法是写入 `HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\PendingFileRenameOperations`（一对 `\??\源` / `\??\目标` 条目，MultiString），重启后由 smss 完成替换。仓库内 `fix-system32-dll.ps1` 就是干这个的（提权运行，能直接换就换、换不掉自动排队）。
-
-替换生效后，重启 `WeaselServer.exe` 并「重新部署」（右键托盘 → 重新部署），然后：
-
-1. 老皮肤逐项复查，确认没写 `*_color_end` 时画面与改动前一致（重点看圆角、阴影、hover 半透明）。
-2. 换成上面的 `gradient_night` 示例，检查主背景与高亮条是否都出渐变、四个方向是否都对。
-3. 拖到副屏（不同 DPI）来回移动，确认渐变不抖、不闪黑——验证设备丢失重建路径。
-
-## 五、已知边界
-
-- 只支持线性渐变（两色）；多色 stop、径向、角度数值（如 37°）都不在本次实现里。角度枚举若要扩展，在 `GradientAngle` 加值 + `_gradientAngleArr` 加一项即可。
-- 半透明窗口叠渐变时，若 alpha 取太小会出现边缘暗带，这是窗口 per-pixel alpha 的固有表现，与渐变无关；把 alpha 提到 0xE0 以上即可。
-- 渐变刷子按"设备相关资源"处理，跟着 `dc` 走，不做跨窗口共享；候选窗数量少，这点开销可忽略。
+1. [`include/WeaselIPCData.h`](../include/WeaselIPCData.h)：扩展 `UIStyle`（`GradientAngle`、`TextureType`、`TextureMode`、`TextureTarget`、`back_colors`、`hilited_candidate_back_colors`、`back_texture*`、`texture_target`），同步更新构造初始化、`operator!=` 与 `boost::serialization::serialize`（服务端与 64/32 位 TSF DLL 共用）。
+2. [`RimeWithWeasel/RimeWithWeasel.cpp`](../RimeWithWeasel/RimeWithWeasel.cpp)：新增 `_RimeGetColorList`（上限 8 色）与所有新配置键解析，`back_colors` / `hilited_candidate_back_colors` 自动回写首尾色至双色字段；路径长度与数值区间均做边界钳制。
+3. [`WeaselUI/d2d.h`](../WeaselUI/d2d.h) / [`WeaselUI/d2d.cpp`](../WeaselUI/d2d.cpp)：实现 `FillGeometryMultiGradient`（最多 8 组画刷缓存）与 `FillGeometryTexture`（程序化纹理位图 & WIC PNG 解码与缩放/平铺缓存）；`ClearDeviceDependentCaches()` 与 `~D2D()` 在释放 `dc` / `d2Device` 前先行清空缓存，防止设备重建或析构时崩溃。
+4. [`WeaselUI/WeaselPanel.h`](../WeaselUI/WeaselPanel.h) / [`WeaselUI/WeaselPanel.cpp`](../WeaselUI/WeaselPanel.cpp)：根据 `texture_target` 控制主背景或高亮候选条（`_DrawCandidates`）的渐变与纹理叠加。
+5. **CI 与发布**：推送 `master` 及 `v*` 标签后，[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) 会自动执行 `clang-format` 校验、`msbuild`（x64 / ARM64 / x86）全量编译与安装包打包，并将产物上传至 GitHub Releases。

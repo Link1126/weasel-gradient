@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小狼毫 · 多色标渐变 & 纹理主题预览画廊</title>
+<style>
+  :root {
+    --bg: #0f131a;
+    --card-bg: #171c26;
+    --border: #2a3242;
+    --text: #eef2f8;
+    --muted: #93a0b8;
+    --accent: #60a5fa;
+  }
+  body.light-backdrop {
+    --bg: #eef2f7;
+    --card-bg: #ffffff;
+    --border: #d5deea;
+    --text: #1c2432;
+    --muted: #5a6880;
+    --accent: #2563eb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 28px 32px 60px;
+    font-family: "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    transition: background 0.25s, color 0.25s;
+  }
+  header {
+    max-width: 1360px;
+    margin: 0 auto 24px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 22px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+  }
+  h1 {
+    margin: 0 0 4px;
+    font-size: 20px;
+    font-weight: 600;
+  }
+  .sub {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    align-items: center;
+    font-size: 13px;
+  }
+  .ctrl {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .ctrl input[type="range"] {
+    width: 110px;
+    accent-color: var(--accent);
+  }
+  select, button {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  button:hover {
+    border-color: var(--accent);
+  }
+  .grid {
+    max-width: 1360px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 20px;
+  }
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .tag {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(96, 165, 250, 0.14);
+    color: var(--accent);
+    border: 1px solid rgba(96, 165, 250, 0.3);
+  }
+  .stage {
+    border-radius: 10px;
+    padding: 18px 16px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-image:
+      linear-gradient(45deg, rgba(128,128,128,0.08) 25%, transparent 25%),
+      linear-gradient(-45deg, rgba(128,128,128,0.08) 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, rgba(128,128,128,0.08) 75%),
+      linear-gradient(-45deg, transparent 75%, rgba(128,128,128,0.08) 75%);
+    background-size: 20px 20px;
+    background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    border: 1px solid var(--border);
+  }
+  canvas {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+  .swatches {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    border: 1px solid rgba(128,128,128,0.35);
+  }
+  .card-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .desc {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .copied {
+    color: #34d399;
+    border-color: #34d399;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>小狼毫 · 多色标渐变 &amp; 纹理主题预览画廊</h1>
+    <div class="sub">方案 A 预览：主背景保持干净柔和渐变，质感纹理仅作用于选中行高亮条（可一键切换对比旧方案）</div>
+  </div>
+  <div class="controls">
+    <label class="ctrl">作用范围
+      <select id="scopeSelect">
+        <option value="hilited" selected>仅选中行 (方案 A)</option>
+        <option value="background">全背景 (旧方案对比)</option>
+      </select>
+    </label>
+    <label class="ctrl">纹理透明度
+      <input id="opacitySlider" type="range" min="0" max="50" value="12">
+      <span id="opacityVal">推荐</span>
+    </label>
+    <label class="ctrl">纹理密度(px)
+      <input id="scaleSlider" type="range" min="4" max="24" value="6">
+      <span id="scaleVal">推荐</span>
+    </label>
+    <label class="ctrl">渐变方向
+      <select id="angleSelect">
+        <option value="theme">按主题默认</option>
+        <option value="top_to_bottom">上 → 下 (top_to_bottom)</option>
+        <option value="left_to_right">左 → 右 (left_to_right)</option>
+        <option value="bottom_to_top">下 → 上 (bottom_to_top)</option>
+      </select>
+    </label>
+    <button id="resetBtn" type="button">恢复推荐参数</button>
+    <button id="bgToggle" type="button">切换浅色/深色桌面</button>
+  </div>
+</header>
+
+<main class="grid" id="grid"></main>
+
+<script>
+const THEMES = [
+  {
+    id: 'obsidian_silver',
+    name: '曜石银砂 · Obsidian Silver',
+    desc: '暗黑旗舰：深曜石炭黑底，拉丝钛银选中条配细腻微粒',
+    texture: 'grain',
+    defaultOpacity: 12,
+    defaultScale: 6,
+    angle: 'left_to_right',
+    backColors: ['#0E1015', '#151820', '#1E232E'],
+    borderColor: '#363D4D',
+    textColor: '#F2F5FA',
+    labelColor: '#8892A4',
+    hilitedText: '#DCE3EE',
+    pillColors: ['#C2CAD6', '#E1E6EE', '#F4F6FA', '#CCD3DF'],
+    pillText: '#10131A',
+    pillLabel: '#475060',
+    dark: true,
+    pillDark: false
+  },
+  {
+    id: 'indigo_hour',
+    name: '靛蓝暮刻 · Indigo Hour',
+    desc: '暮色蓝调底，紫罗兰至落日珊瑚丝绸斜纹',
+    texture: 'hatching',
+    defaultOpacity: 12,
+    defaultScale: 6,
+    angle: 'left_to_right',
+    backColors: ['#11152C', '#1D2247', '#302854', '#3E2D56'],
+    borderColor: '#5D5285',
+    textColor: '#F4F5FC',
+    labelColor: '#A6A3C9',
+    hilitedText: '#F6C6A8',
+    pillColors: ['#4B3F9E', '#7E4FA8', '#C46894', '#E5978B'],
+    pillText: '#FFFFFF',
+    pillLabel: '#F7E3EA',
+    dark: true,
+    pillDark: true
+  },
+  {
+    id: 'kelp_fluted',
+    name: '深海微粒 · Kelp Grain',
+    desc: '深渊墨绿底，孔雀翡翠至暖金细腻颗粒',
+    texture: 'grain',
+    defaultOpacity: 12,
+    defaultScale: 6,
+    angle: 'left_to_right',
+    backColors: ['#081310', '#0E241E', '#16352B', '#1F3E2F'],
+    borderColor: '#3A6352',
+    textColor: '#EDF7F1',
+    labelColor: '#8CB2A0',
+    hilitedText: '#DFD99B',
+    pillColors: ['#166958', '#26876C', '#569F74', '#9CB26C'],
+    pillText: '#FFFFFF',
+    pillLabel: '#E0F2E6',
+    dark: true,
+    pillDark: true
+  },
+  {
+    id: 'moon_haze',
+    name: '月霭银绸 · Moon Haze',
+    desc: '珍珠暖雾至银蓝浅底，枪灰阳极微粒高亮条',
+    texture: 'grain',
+    defaultOpacity: 12,
+    defaultScale: 6,
+    angle: 'left_to_right',
+    backColors: ['#F5F3EE', '#ECEAE4', '#E1E4EC', '#D6DCE8'],
+    borderColor: '#C0C6D4',
+    textColor: '#191F2C',
+    labelColor: '#667085',
+    hilitedText: '#2A344B',
+    pillColors: ['#232938', '#333D52', '#47536B', '#58647D'],
+    pillText: '#F8F6F1',
+    pillLabel: '#CBD2E0',
+    dark: false,
+    pillDark: true
+  },
+  {
+    id: 'low_tide',
+    name: '退潮浅浪 · Low Tide',
+    desc: '深海湛蓝底，荧光青碧至海沫绿正交柔方点',
+    texture: 'dither',
+    defaultOpacity: 12,
+    defaultScale: 6,
+    angle: 'left_to_right',
+    backColors: ['#07141F', '#0C2333', '#123344', '#18404F'],
+    borderColor: '#2D667A',
+    textColor: '#ECF9FC',
+    labelColor: '#82B3C2',
+    hilitedText: '#9CEAE3',
+    pillColors: ['#0E627A', '#17879C', '#33A8AE', '#6AC2B8'],
+    pillText: '#FFFFFF',
+    pillLabel: '#D9F6F7',
+    dark: true,
+    pillDark: true
+  },
+  {
+    id: 'harbor_dawn',
+    name: '港湾微光 · Harbor Dawn',
+    desc: '午夜港湾底，蓝宝石至霞粉错位柔和微点',
+    texture: 'dots',
+    defaultOpacity: 12,
+    defaultScale: 6,
+    angle: 'left_to_right',
+    backColors: ['#0C1324', '#142038', '#202B48', '#2E2F4C'],
+    borderColor: '#485378',
+    textColor: '#F2F5FA',
+    labelColor: '#98A4C2',
+    hilitedText: '#EAB9B0',
+    pillColors: ['#2A4B8D', '#525E9E', '#8E6D9C', '#C48A94'],
+    pillText: '#FFFFFF',
+    pillLabel: '#EAE3F2',
+    dark: true,
+    pillDark: true
+  },
+  {
+    id: 'shrine_gate',
+    name: '朱红鸟居 · Shrine Gate',
+    desc: '漆器玄黑底，朱红鸟居至绯橙 CRT 三原色点阵',
+    texture: 'scanlines',
+    defaultOpacity: 12,
+    defaultScale: 6,
+    angle: 'left_to_right',
+    backColors: ['#110D14', '#1E121B', '#2E1620', '#3A1A22'],
+    borderColor: '#6E323D',
+    textColor: '#FCF3F1',
+    labelColor: '#BA9096',
+    hilitedText: '#F7AEA2',
+    pillColors: ['#8A1C2A', '#B82E38', '#DA4D45', '#E8765A'],
+    pillText: '#FFFDFC',
+    pillLabel: '#FDE0D9',
+    dark: true,
+    pillDark: true
+  },
+  {
+    id: 'autumn_ridge',
+    name: '秋日山脊 · Autumn Ridge',
+    desc: '深焙胡桃底，京都红枫至暖琥珀 45° 网点半调',
+    texture: 'halftone',
+    defaultOpacity: 12,
+    defaultScale: 6,
+    angle: 'left_to_right',
+    backColors: ['#160F0B', '#24160F', '#331E13', '#3E2517'],
+    borderColor: '#6E442C',
+    textColor: '#FDF6EE',
+    labelColor: '#C29B80',
+    hilitedText: '#F6D28B',
+    pillColors: ['#8B3616', '#BC5122', '#DB7430', '#E89B48'],
+    pillText: '#FFFBF5',
+    pillLabel: '#FBE6CA',
+    dark: true,
+    pillDark: true
+  },
+  {
+    id: 'fuji_morning',
+    name: '富士晨雾 · Fuji Morning',
+    desc: '樱桃朝雾至淡紫浅底，富士蓝紫正交柔方点',
+    texture: 'dither',
+    defaultOpacity: 12,
+    defaultScale: 6,
+    angle: 'left_to_right',
+    backColors: ['#FCF3EC', '#F7E7DF', '#ECE5EC', '#E0E5F0'],
+    borderColor: '#C5C8DC',
+    textColor: '#1A233A',
+    labelColor: '#636E8A',
+    hilitedText: '#3A5082',
+    pillColors: ['#344D85', '#4B65A0', '#697EB4', '#868BB6'],
+    pillText: '#FFFFFF',
+    pillLabel: '#E0E8FA',
+    dark: false,
+    pillDark: true
+  }
+];
+
+function hexToRgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function buildPattern(texture, scale, isDark) {
+  const tint = isDark ? [255, 255, 255] : [30, 26, 22];
+  const off = document.createElement('canvas');
+  let w = scale, h = scale;
+  if (texture === 'grain') { w = 128; h = 128; }
+  else if (texture === 'fluted') { w = scale; h = 4; }
+  else if (texture === 'waves') { w = scale * 4; h = scale; }
+  else if (texture === 'dots') { w = scale; h = Math.max(4, Math.round(scale * 1.15)); }
+  else if (texture === 'dither') { w = scale; h = scale; }
+  else if (texture === 'halftone') { w = scale; h = scale; }
+  else if (texture === 'scanlines') {
+    const sw = Math.max(2, Math.floor(scale / 3));
+    w = sw * 6;
+    h = Math.max(4, Math.floor(scale / 2));
+  }
+  off.width = w; off.height = h;
+  const ctx = off.getContext('2d');
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  const put = (x, y, r, g, b, a) => {
+    if (x < 0 || x >= w || y < 0 || y >= h) return;
+    a = Math.max(0, Math.min(1, a));
+    const i = (y * w + x) * 4;
+    d[i] = r; d[i+1] = g; d[i+2] = b; d[i+3] = Math.round(a * 255);
+  };
+
+  if (texture === 'grain') {
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let v = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + 0x9E3779B9) >>> 0;
+      v = Math.imul(v ^ (v >>> 13), 1274126177) >>> 0;
+      v = (v ^ (v >>> 16)) >>> 0;
+      const n = (v & 255) / 255;
+      if (n > 0.60) {
+        const t = (n - 0.60) / 0.40;
+        put(x, y, 255, 255, 255, t * t * 0.85);
+      } else if (n < 0.40) {
+        const t = (0.40 - n) / 0.40;
+        put(x, y, 0, 0, 0, t * t * 0.75);
+      }
+    }
+  } else if (texture === 'fluted') {
+    for (let x = 0; x < w; x++) {
+      const u = (x + 0.5) / w;
+      let ch = 0, a = 0;
+      if (u < 0.25) {
+        ch = 255;
+        a = 0.78 * Math.pow(Math.cos((u / 0.25) * (Math.PI / 2)), 1.6);
+      } else if (u < 0.60) {
+        ch = 255;
+        a = 0.08 * (1 - (u - 0.25) / 0.35);
+      } else {
+        ch = 0;
+        a = 0.50 * Math.sin(((u - 0.60) / 0.40) * Math.PI);
+      }
+      for (let y = 0; y < h; y++) put(x, y, ch, ch, ch, a);
+    }
+  } else if (texture === 'hatching') {
+    const inv = 0.7071;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const rem = (x + y) % w;
+      const dist = Math.min(rem, w - rem) * inv;
+      const a = Math.max(0, Math.min(0.75, 0.85 - dist));
+      if (a > 0.01) put(x, y, tint[0], tint[1], tint[2], a);
+    }
+  } else if (texture === 'waves') {
+    const cy = h * 0.5, amp = h * 0.18;
+    for (let x = 0; x < w; x++) {
+      const wy = cy + amp * Math.sin((2 * Math.PI * x) / w);
+      for (let y = 0; y < h; y++) {
+        const a = Math.max(0, Math.min(0.85, 1.0 - Math.abs(y + 0.5 - wy)));
+        if (a > 0.01) put(x, y, tint[0], tint[1], tint[2], a);
+      }
+    }
+  } else if (texture === 'dots') {
+    const dotR = Math.max(1.3, scale * 0.22);
+    const denom = dotR + 0.8;
+    const cs = [[0,0],[w,0],[0,h],[w,h],[w*0.5,h*0.5]];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let md = 1e9;
+      for (const [cx, cy] of cs) md = Math.min(md, Math.hypot(x + 0.5 - cx, y + 0.5 - cy));
+      const t = md / denom;
+      const a = Math.max(0, Math.min(1, 1 - t * t));
+      if (a > 0.01) put(x, y, tint[0], tint[1], tint[2], a);
+    }
+  } else if (texture === 'dither') {
+    const half = scale * 0.28;
+    const corner = half * 0.45;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const dx = Math.abs(x + 0.5 - w * 0.5);
+      const dy = Math.abs(y + 0.5 - h * 0.5);
+      const qx = Math.max(dx - (half - corner), 0);
+      const qy = Math.max(dy - (half - corner), 0);
+      const sd = Math.hypot(qx, qy) - corner;
+      const a = Math.max(0, Math.min(1, 0.85 - sd * 0.85));
+      if (a > 0.01) put(x, y, tint[0], tint[1], tint[2], a);
+    }
+  } else if (texture === 'scanlines') {
+    const sw = Math.max(2, Math.floor(scale / 3));
+    const triadW = sw * 3;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const isOdd = x >= triadW;
+      const isScan = isOdd ? (y === Math.floor(h / 2)) : (y === h - 1);
+      if (isScan) {
+        put(x, y, 0, 0, 0, 0.75);
+      } else {
+        const tx = x % triadW;
+        if (sw >= 3 && (tx % sw) === sw - 1) {
+          put(x, y, 0, 0, 0, 0.35);
+        } else {
+          const sub = Math.floor(tx / sw) % 3;
+          if (sub === 0) put(x, y, 255, 70, 60, 0.58);
+          else if (sub === 1) put(x, y, 75, 240, 100, 0.58);
+          else put(x, y, 70, 130, 255, 0.58);
+        }
+      }
+    }
+  } else if (texture === 'halftone') {
+    const dotR = Math.max(1.4, scale * 0.24);
+    const cs = [[0,0],[w,0],[0,h],[w,h],[w*0.5,h*0.5]];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let md = 1e9;
+      for (const [cx, cy] of cs) md = Math.min(md, Math.hypot(x + 0.5 - cx, y + 0.5 - cy));
+      const a = Math.max(0, Math.min(1, (dotR + 0.7 - md) / 1.1));
+      if (a > 0.01) put(x, y, 0, 0, 0, a);
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return off;
+}
+
+function roundRectPath(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function makeLinearGrad(ctx, x, y, w, h, angle, colors) {
+  let x0 = x, y0 = y, x1 = x, y1 = y + h;
+  if (angle === 'left_to_right') { x0 = x; y0 = y; x1 = x + w; y1 = y; }
+  else if (angle === 'bottom_to_top') { x0 = x; y0 = y + h; x1 = x; y1 = y; }
+  const g = ctx.createLinearGradient(x0, y0, x1, y1);
+  colors.forEach((c, idx) => g.addColorStop(idx / (colors.length - 1), c));
+  return g;
+}
+
+function renderCard(canvas, theme, opacity, scale, angleOverride, scope) {
+  const dpr = window.devicePixelRatio || 1;
+  const W = 280, H = 198;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  const px = 12, py = 10, pw = W - 24, ph = H - 20;
+  const angle = angleOverride === 'theme' ? theme.angle : angleOverride;
+
+  // Shadow
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.34)';
+  ctx.shadowBlur = 14;
+  ctx.shadowOffsetY = 4;
+  roundRectPath(ctx, px, py, pw, ph, 10);
+  ctx.fillStyle = theme.backColors[0];
+  ctx.fill();
+  ctx.restore();
+
+  // Multi-stop background gradient (clean in Direction A)
+  ctx.save();
+  roundRectPath(ctx, px, py, pw, ph, 10);
+  ctx.clip();
+  ctx.fillStyle = makeLinearGrad(ctx, px, py, pw, ph, angle, theme.backColors);
+  ctx.fillRect(px, py, pw, ph);
+
+  // Old background-scope texture for comparison
+  if (scope === 'background' && opacity > 0) {
+    const patCanvas = buildPattern(theme.texture, scale, theme.dark);
+    const pat = ctx.createPattern(patCanvas, 'repeat');
+    ctx.globalAlpha = opacity / 100;
+    ctx.translate(px, py);
+    ctx.fillStyle = pat;
+    ctx.fillRect(0, 0, pw, ph);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+
+  // Border
+  roundRectPath(ctx, px + 0.5, py + 0.5, pw - 1, ph - 1, 10);
+  ctx.strokeStyle = theme.borderColor;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Preedit
+  ctx.font = '600 14px "Microsoft YaHei UI", sans-serif';
+  ctx.fillStyle = theme.hilitedText;
+  ctx.fillText('jian bian', px + 14, py + 28);
+
+  // Highlighted candidate pill
+  const rx = px + 10, ry = py + 38, rw = pw - 20, rh = 32;
+  ctx.save();
+  roundRectPath(ctx, rx, ry, rw, rh, 6);
+  ctx.clip();
+  ctx.fillStyle = makeLinearGrad(ctx, rx, ry, rw, rh, angle, theme.pillColors);
+  ctx.fillRect(rx, ry, rw, rh);
+
+  if (scope === 'hilited' && opacity > 0) {
+    const patCanvas = buildPattern(theme.texture, scale, theme.pillDark);
+    const pat = ctx.createPattern(patCanvas, 'repeat');
+    ctx.globalAlpha = opacity / 100;
+    ctx.translate(rx, ry);
+    ctx.fillStyle = pat;
+    ctx.fillRect(0, 0, rw, rh);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+
+  // Subtle 1px inner hairline highlight for tactile pill depth
+  roundRectPath(ctx, rx + 0.5, ry + 0.5, rw - 1, rh - 1, 5.5);
+  ctx.strokeStyle = theme.pillDark ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.55)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.font = '14px "Microsoft YaHei UI", sans-serif';
+  ctx.fillStyle = theme.pillLabel;
+  ctx.fillText('1.', rx + 10, ry + 21);
+  ctx.font = '600 15px "Microsoft YaHei UI", sans-serif';
+  ctx.fillStyle = theme.pillText;
+  ctx.fillText('渐变', rx + 28, ry + 21);
+  ctx.font = '12px "Microsoft YaHei UI", sans-serif';
+  ctx.fillStyle = theme.pillLabel;
+  ctx.fillText('jian bian', rx + 70, ry + 20);
+
+  // Other candidates
+  const cands = [['2.', '简编'], ['3.', '坚边'], ['4.', '兼并']];
+  cands.forEach(([num, word], i) => {
+    const y = ry + 36 + i * 30;
+    ctx.font = '13px "Microsoft YaHei UI", sans-serif';
+    ctx.fillStyle = theme.labelColor;
+    ctx.fillText(num, rx + 10, y + 18);
+    ctx.font = '15px "Microsoft YaHei UI", sans-serif';
+    ctx.fillStyle = theme.textColor;
+    ctx.fillText(word, rx + 28, y + 18);
+  });
+}
+
+function toYaml(theme, opacity, scale, angleOverride, scope) {
+  const angle = angleOverride === 'theme' ? theme.angle : angleOverride;
+  const argb = hex => '0xF5' + hex.slice(1).toUpperCase();
+  const solid = hex => '0xFF' + hex.slice(1).toUpperCase();
+  return `  "preset_color_schemes/${theme.id}":
+    name: "${theme.name.split(' · ')[0]}"
+    color_format: argb
+    gradient_angle: ${angle}
+    back_colors: [${theme.backColors.map(argb).join(', ')}]
+    texture_target: ${scope}
+    back_texture: ${theme.texture}
+    back_texture_opacity: ${opacity}
+    back_texture_scale: ${scale}
+    border_color: ${solid(theme.borderColor)}
+    shadow_color: 0x40000000
+    text_color: ${solid(theme.textColor)}
+    candidate_text_color: ${solid(theme.textColor)}
+    label_color: ${solid(theme.labelColor)}
+    comment_text_color: ${solid(theme.labelColor)}
+    hilited_text_color: ${solid(theme.hilitedText)}
+    hilited_back_color: 0x00000000
+    hilited_candidate_back_colors: [${theme.pillColors.map(solid).join(', ')}]
+    hilited_candidate_text_color: ${solid(theme.pillText)}
+    hilited_label_color: ${solid(theme.pillLabel)}
+    hilited_comment_text_color: ${solid(theme.pillLabel)}
+    hilited_mark_color: ${solid(theme.pillText)}`;
+}
+
+const grid = document.getElementById('grid');
+const scopeSelect = document.getElementById('scopeSelect');
+const opacitySlider = document.getElementById('opacitySlider');
+const scaleSlider = document.getElementById('scaleSlider');
+const opacityVal = document.getElementById('opacityVal');
+const scaleVal = document.getElementById('scaleVal');
+const angleSelect = document.getElementById('angleSelect');
+const resetBtn = document.getElementById('resetBtn');
+const bgToggle = document.getElementById('bgToggle');
+let useThemeDefaults = true;
+
+const cards = THEMES.map(theme => {
+  const el = document.createElement('section');
+  el.className = 'card';
+  el.innerHTML = `
+    <div class="card-head">
+      <div class="card-title">${theme.name}</div>
+      <span class="tag">${theme.texture} · ${theme.defaultOpacity}%</span>
+    </div>
+    <div class="stage"><canvas></canvas></div>
+    <div class="swatches">
+      <span>底色:</span>
+      ${theme.backColors.map(c => `<span class="dot" style="background:${c}" title="${c}"></span>`).join('')}
+      <span style="margin-left:6px">选中:</span>
+      ${theme.pillColors.map(c => `<span class="dot" style="background:${c}" title="${c}"></span>`).join('')}
+    </div>
+    <div class="card-foot">
+      <span class="desc">${theme.desc}</span>
+      <button type="button">复制 YAML</button>
+    </div>
+  `;
+  grid.appendChild(el);
+  const canvas = el.querySelector('canvas');
+  const tag = el.querySelector('.tag');
+  const btn = el.querySelector('button');
+  btn.addEventListener('click', async () => {
+    const op = useThemeDefaults ? theme.defaultOpacity : Number(opacitySlider.value);
+    const sc = useThemeDefaults ? theme.defaultScale : Number(scaleSlider.value);
+    await navigator.clipboard.writeText(toYaml(theme, op, sc, angleSelect.value, scopeSelect.value));
+    btn.textContent = '已复制 ✓';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '复制 YAML'; btn.classList.remove('copied'); }, 1500);
+  });
+  return { theme, canvas, tag };
+});
+
+function redrawAll() {
+  const scope = scopeSelect.value;
+  opacityVal.textContent = useThemeDefaults ? '推荐' : opacitySlider.value + '%';
+  scaleVal.textContent = useThemeDefaults ? '推荐' : scaleSlider.value + 'px';
+  for (const { theme, canvas, tag } of cards) {
+    const op = useThemeDefaults ? theme.defaultOpacity : Number(opacitySlider.value);
+    const sc = useThemeDefaults ? theme.defaultScale : Number(scaleSlider.value);
+    tag.textContent = `${theme.texture} · ${op}% / ${sc}px`;
+    renderCard(canvas, theme, op, sc, angleSelect.value, scope);
+  }
+}
+
+opacitySlider.addEventListener('input', () => { useThemeDefaults = false; redrawAll(); });
+scaleSlider.addEventListener('input', () => { useThemeDefaults = false; redrawAll(); });
+angleSelect.addEventListener('change', redrawAll);
+scopeSelect.addEventListener('change', redrawAll);
+resetBtn.addEventListener('click', () => {
+  useThemeDefaults = true;
+  opacitySlider.value = 12;
+  scaleSlider.value = 6;
+  redrawAll();
+});
+bgToggle.addEventListener('click', () => document.body.classList.toggle('light-backdrop'));
+
+redrawAll();
+</script>
+</body>
+</html>

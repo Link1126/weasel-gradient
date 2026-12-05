@@ -5,9 +5,11 @@
 #include <wincodec.h>
 #include <winternl.h>
 #include <algorithm>
+#include <cmath>
 #include <regex>
 
 #pragma comment(lib, "dxguid.lib")
+#pragma comment(lib, "windowscodecs.lib")
 
 namespace weasel {
 namespace {
@@ -135,6 +137,7 @@ void D2D::ClearDeviceDependentCaches() {
   // dropped whenever dc is recreated, otherwise a stale brush would be used
   // against a dead device
   m_gradientBrushes.clear();
+  m_textureCache.Reset();
   // text formats created from IDWriteFactory are generally immutable and can
   // survive device reset; however if DWriteFactory is reset, clear cache
   if (!m_pWriteFactory) {
@@ -202,12 +205,13 @@ void D2D::AttachWindow(HWND hwnd) {
 }
 
 D2D::~D2D() {
+  m_gradientBrushes.clear();
+  m_textureCache.Reset();
+  textFormatCache.clear();
   SafeReleaseAll(direct3dDevice, dxgiDevice, dxFactory, swapChain, d2Factory,
                  d2Device, dc, surface, bitmap, dcompDevice, target, visual,
                  pPreeditFormat, pLabelFormat, pTextFormat, pCommentFormat,
                  m_pWriteFactory, m_pBrush);
-  m_gradientBrushes.clear();
-  textFormatCache.clear();
 }
 
 void D2D::InitDirect2D() {
@@ -1071,56 +1075,69 @@ HRESULT D2D::FillGeometryGradient(const CRect& rect,
                                   uint32_t radius,
                                   IsToRoundStruct roundInfo,
                                   bool to_blur) {
+  const std::vector<int> stops = {static_cast<int>(color_begin),
+                                  static_cast<int>(color_end)};
+  return FillGeometryMultiGradient(rect, stops, angle, radius, roundInfo,
+                                   to_blur);
+}
+
+HRESULT D2D::FillGeometryMultiGradient(const CRect& rect,
+                                       const std::vector<int>& colors,
+                                       int angle,
+                                       uint32_t radius,
+                                       IsToRoundStruct roundInfo,
+                                       bool to_blur) {
   if (!dc || !d2Factory)
     return E_POINTER;
-  // skip only when both ends are fully transparent, a fade-out to transparent
-  // must still be drawn
-  if (((color_begin >> 24) & 0xFF) == 0 && ((color_end >> 24) & 0xFF) == 0)
+  if (colors.size() < 2)
+    return E_INVALIDARG;
+
+  bool any_visible = false;
+  for (int c : colors) {
+    if (((static_cast<uint32_t>(c) >> 24) & 0xFF) != 0) {
+      any_visible = true;
+      break;
+    }
+  }
+  if (!any_visible)
     return S_OK;
   // blurring a gradient only smears the shadow edge: keep shadows solid
-  if (to_blur)
-    return FillGeometry(rect, color_begin, radius, roundInfo, true);
+  if (to_blur) {
+    return FillGeometry(rect, static_cast<uint32_t>(colors.front()), radius,
+                        roundInfo, true);
+  }
 
-  // look up a brush for this (begin,end,angle) triple; the window background
-  // and the hilited candidate bar can both be gradient in the same frame, so
-  // every distinct triple gets its own cached brush instead of evicting one
   ID2D1LinearGradientBrush* pGradientBrush = nullptr;
   for (size_t i = 0; i < m_gradientBrushes.size(); ++i) {
     const GradientBrushCacheEntry& entry = m_gradientBrushes[i];
-    if (entry.brush && entry.stops && entry.color_begin == color_begin &&
-        entry.color_end == color_end && entry.angle == angle) {
+    if (entry.brush && entry.stops && entry.angle == angle &&
+        entry.colors == colors) {
       pGradientBrush = entry.brush.Get();
       break;
     }
   }
   if (!pGradientBrush) {
-    // the live set is tiny (a couple of schemes at most); drop everything
-    // rather than growing unbounded when a theme animates its colors
     if (m_gradientBrushes.size() >= kMaxGradientBrushEntries)
       m_gradientBrushes.clear();
-    // colors are packed as 0xAABBGGRR, same layout as SetBrushColor
-    D2D1_GRADIENT_STOP stops[2] = {};
-    stops[0].position = 0.0f;
-    stops[0].color = D2D1::ColorF((color_begin & 0xFF) / 255.0f,
-                                  ((color_begin >> 8) & 0xFF) / 255.0f,
-                                  ((color_begin >> 16) & 0xFF) / 255.0f,
-                                  ((color_begin >> 24) & 0xFF) / 255.0f);
-    stops[1].position = 1.0f;
-    stops[1].color = D2D1::ColorF((color_end & 0xFF) / 255.0f,
-                                  ((color_end >> 8) & 0xFF) / 255.0f,
-                                  ((color_end >> 16) & 0xFF) / 255.0f,
-                                  ((color_end >> 24) & 0xFF) / 255.0f);
+    const size_t n = colors.size();
+    std::vector<D2D1_GRADIENT_STOP> stops(n);
+    for (size_t i = 0; i < n; ++i) {
+      const uint32_t c = static_cast<uint32_t>(colors[i]);
+      stops[i].position = static_cast<float>(i) / static_cast<float>(n - 1);
+      stops[i].color = D2D1::ColorF(
+          (c & 0xFF) / 255.0f, ((c >> 8) & 0xFF) / 255.0f,
+          ((c >> 16) & 0xFF) / 255.0f, ((c >> 24) & 0xFF) / 255.0f);
+    }
     GradientBrushCacheEntry entry{};
-    entry.color_begin = color_begin;
-    entry.color_end = color_end;
+    entry.colors = colors;
     entry.angle = angle;
     HRESULT hr = dc->CreateGradientStopCollection(
-        stops, 2, D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_CLAMP, &entry.stops);
+        stops.data(), static_cast<UINT32>(stops.size()), D2D1_GAMMA_2_2,
+        D2D1_EXTEND_MODE_CLAMP, &entry.stops);
     if (FAILED(hr)) {
       DEBUG << "CreateGradientStopCollection failed: " << HRESULTToString(hr);
       return hr;
     }
-    // endpoints are fixed per fill below, the initial ones are placeholders
     hr = dc->CreateLinearGradientBrush(
         D2D1::LinearGradientBrushProperties(D2D1::Point2F(0, 0),
                                             D2D1::Point2F(0, 1)),
@@ -1172,6 +1189,395 @@ HRESULT D2D::FillGeometryGradient(const CRect& rect,
     return hr;
   }
   dc->FillGeometry(pGeometry.Get(), pGradientBrush);
+  return S_OK;
+}
+
+HRESULT D2D::FillGeometryTexture(const CRect& rect,
+                                 uint32_t radius,
+                                 IsToRoundStruct roundInfo,
+                                 uint32_t ref_back_color) {
+  if (!dc || !d2Factory)
+    return E_POINTER;
+  if (m_style.back_texture == UIStyle::TEXTURE_NONE ||
+      m_style.back_texture_opacity <= 0) {
+    return S_OK;
+  }
+
+  // Pick contrasting tint automatically unless user set back_texture_color.
+  uint32_t tint_rgb =
+      static_cast<uint32_t>(m_style.back_texture_color) & 0xFFFFFFu;
+  if (m_style.back_texture_color == 0) {
+    const float r = static_cast<float>(ref_back_color & 0xFF);
+    const float g = static_cast<float>((ref_back_color >> 8) & 0xFF);
+    const float b = static_cast<float>((ref_back_color >> 16) & 0xFF);
+    const float lum = 0.299f * r + 0.587f * g + 0.114f * b;
+    // Packed as 0x00BBGGRR: dark background -> crisp white, light -> deep slate
+    tint_rgb = (lum < 128.0f) ? 0x00FFFFFFu : 0x00241C18u;
+  }
+
+  const int dpi_bucket =
+      static_cast<int>(std::round(m_dpiScaleLayout * 100.0f));
+  const int scale_dip = std::clamp(m_style.back_texture_scale, 4, 64);
+  const int type_int = static_cast<int>(m_style.back_texture);
+
+  const bool cache_match =
+      m_textureCache.attempted && m_textureCache.type == type_int &&
+      m_textureCache.scale == scale_dip &&
+      m_textureCache.tint_rgb == tint_rgb &&
+      m_textureCache.dpi_bucket == dpi_bucket &&
+      m_textureCache.image_path == m_style.back_texture_image;
+
+  if (!cache_match) {
+    m_textureCache.Reset();
+    m_textureCache.type = type_int;
+    m_textureCache.scale = scale_dip;
+    m_textureCache.tint_rgb = tint_rgb;
+    m_textureCache.image_path = m_style.back_texture_image;
+    m_textureCache.dpi_bucket = dpi_bucket;
+    m_textureCache.attempted = true;
+
+    const BYTE tint_r = static_cast<BYTE>(tint_rgb & 0xFF);
+    const BYTE tint_g = static_cast<BYTE>((tint_rgb >> 8) & 0xFF);
+    const BYTE tint_b = static_cast<BYTE>((tint_rgb >> 16) & 0xFF);
+
+    D2D1_BITMAP_PROPERTIES1 bmp_props = D2D1::BitmapProperties1(
+        D2D1_BITMAP_OPTIONS_NONE,
+        D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM,
+                          D2D1_ALPHA_MODE_PREMULTIPLIED));
+
+    if (m_style.back_texture == UIStyle::TEXTURE_IMAGE) {
+      auto& wic = DeviceResources::Get().wicFactory;
+      if (!wic || m_style.back_texture_image.empty())
+        return S_OK;
+      ComPtr<IWICBitmapDecoder> decoder;
+      HRESULT hr = wic->CreateDecoderFromFilename(
+          m_style.back_texture_image.c_str(), nullptr, GENERIC_READ,
+          WICDecodeMetadataCacheOnLoad, &decoder);
+      if (FAILED(hr))
+        return S_OK;
+      ComPtr<IWICBitmapFrameDecode> frame;
+      hr = decoder->GetFrame(0, &frame);
+      if (FAILED(hr))
+        return S_OK;
+      UINT img_w = 0;
+      UINT img_h = 0;
+      hr = frame->GetSize(&img_w, &img_h);
+      if (FAILED(hr) || img_w == 0 || img_h == 0 || img_w > 2048 ||
+          img_h > 2048) {
+        return S_OK;
+      }
+      ComPtr<IWICFormatConverter> converter;
+      hr = wic->CreateFormatConverter(&converter);
+      if (FAILED(hr))
+        return S_OK;
+      hr = converter->Initialize(frame.Get(), GUID_WICPixelFormat32bppPBGRA,
+                                 WICBitmapDitherTypeNone, nullptr, 0.0,
+                                 WICBitmapPaletteTypeCustom);
+      if (FAILED(hr))
+        return S_OK;
+      hr = dc->CreateBitmapFromWicBitmap(converter.Get(), &bmp_props,
+                                         &m_textureCache.bitmap);
+      if (FAILED(hr) || !m_textureCache.bitmap)
+        return S_OK;
+      m_textureCache.bmp_width = img_w;
+      m_textureCache.bmp_height = img_h;
+    } else {
+      const int phys_scale = (std::max)(4, static_cast<int>(std::round(
+                                               scale_dip * m_dpiScaleLayout)));
+      UINT w = static_cast<UINT>(phys_scale);
+      UINT h = static_cast<UINT>(phys_scale);
+      std::vector<BYTE> buf;
+      auto put_px = [&](UINT x, UINT y, BYTE r, BYTE g, BYTE b, float a) {
+        if (x >= w || y >= h)
+          return;
+        a = std::clamp(a, 0.0f, 1.0f);
+        const size_t idx = (static_cast<size_t>(y) * w + x) * 4;
+        buf[idx + 0] = static_cast<BYTE>(std::round(b * a));
+        buf[idx + 1] = static_cast<BYTE>(std::round(g * a));
+        buf[idx + 2] = static_cast<BYTE>(std::round(r * a));
+        buf[idx + 3] = static_cast<BYTE>(std::round(255.0f * a));
+      };
+
+      switch (m_style.back_texture) {
+        case UIStyle::TEXTURE_GRAIN: {
+          w = 128;
+          h = 128;
+          buf.assign(static_cast<size_t>(w) * h * 4, 0);
+          for (UINT y = 0; y < h; ++y) {
+            for (UINT x = 0; x < w; ++x) {
+              uint32_t v = x * 374761393u + y * 668265263u + 0x9E3779B9u;
+              v = (v ^ (v >> 13)) * 1274126177u;
+              v ^= (v >> 16);
+              const float n = static_cast<float>(v & 0xFF) / 255.0f;
+              if (n > 0.60f) {
+                const float t = (n - 0.60f) / 0.40f;
+                put_px(x, y, 255, 255, 255, t * t * 0.85f);
+              } else if (n < 0.40f) {
+                const float t = (0.40f - n) / 0.40f;
+                put_px(x, y, 0, 0, 0, t * t * 0.75f);
+              }
+            }
+          }
+          break;
+        }
+        case UIStyle::TEXTURE_FLUTED: {
+          w = static_cast<UINT>(phys_scale);
+          h = 4;
+          buf.assign(static_cast<size_t>(w) * h * 4, 0);
+          for (UINT x = 0; x < w; ++x) {
+            const float u =
+                (static_cast<float>(x) + 0.5f) / static_cast<float>(w);
+            float r_val = 0.0f;
+            float a_val = 0.0f;
+            if (u < 0.16f) {
+              // crisp highlight edge of the glass rib
+              const float t = 1.0f - (u / 0.16f);
+              r_val = 255.0f;
+              a_val = 0.85f * t + 0.15f;
+            } else if (u < 0.50f) {
+              const float t = 1.0f - ((u - 0.16f) / 0.34f);
+              r_val = 255.0f;
+              a_val = 0.25f * t;
+            } else {
+              // subtle shadow trough on the opposite half of each flute
+              const float t = (u - 0.50f) / 0.50f;
+              r_val = 0.0f;
+              a_val = 0.65f * std::sin(t * 3.14159265f);
+            }
+            const BYTE ch = static_cast<BYTE>(r_val);
+            for (UINT y = 0; y < h; ++y)
+              put_px(x, y, ch, ch, ch, a_val);
+          }
+          break;
+        }
+        case UIStyle::TEXTURE_HATCHING: {
+          w = static_cast<UINT>(phys_scale);
+          h = static_cast<UINT>(phys_scale);
+          buf.assign(static_cast<size_t>(w) * h * 4, 0);
+          const float nf = static_cast<float>(w);
+          const float inv_sqrt2 = 0.70710678f;
+          for (UINT y = 0; y < h; ++y) {
+            for (UINT x = 0; x < w; ++x) {
+              const float sum = static_cast<float>(x) + static_cast<float>(y);
+              float rem = std::fmod(sum, nf);
+              if (rem < 0.0f)
+                rem += nf;
+              const float d = (std::min)(rem, nf - rem) * inv_sqrt2;
+              const float a = std::clamp(0.85f - d, 0.0f, 0.75f);
+              if (a > 0.01f)
+                put_px(x, y, tint_r, tint_g, tint_b, a);
+            }
+          }
+          break;
+        }
+        case UIStyle::TEXTURE_WAVES: {
+          w = static_cast<UINT>(phys_scale * 3);
+          h = static_cast<UINT>(phys_scale);
+          buf.assign(static_cast<size_t>(w) * h * 4, 0);
+          const float cy = static_cast<float>(h) * 0.5f;
+          const float amp = static_cast<float>(h) * 0.22f;
+          const float two_pi = 6.2831853f;
+          for (UINT x = 0; x < w; ++x) {
+            const float phase =
+                two_pi * static_cast<float>(x) / static_cast<float>(w);
+            const float wave_y = cy + amp * std::sin(phase);
+            for (UINT y = 0; y < h; ++y) {
+              const float d = std::fabs(static_cast<float>(y) + 0.5f - wave_y);
+              const float a = std::clamp(1.25f - d, 0.0f, 1.0f);
+              if (a > 0.01f)
+                put_px(x, y, tint_r, tint_g, tint_b, a);
+            }
+          }
+          break;
+        }
+        case UIStyle::TEXTURE_DOTS: {
+          w = static_cast<UINT>(phys_scale);
+          h = static_cast<UINT>(
+              (std::max)(4, static_cast<int>(std::round(phys_scale * 1.15f))));
+          buf.assign(static_cast<size_t>(w) * h * 4, 0);
+          const float wf = static_cast<float>(w);
+          const float hf = static_cast<float>(h);
+          const float dot_r = (std::max)(1.3f, phys_scale * 0.22f);
+          const float denom = dot_r + 0.8f;
+          const float centers[5][2] = {{0.0f, 0.0f},
+                                       {wf, 0.0f},
+                                       {0.0f, hf},
+                                       {wf, hf},
+                                       {wf * 0.5f, hf * 0.5f}};
+          for (UINT y = 0; y < h; ++y) {
+            for (UINT x = 0; x < w; ++x) {
+              const float px = static_cast<float>(x) + 0.5f;
+              const float py = static_cast<float>(y) + 0.5f;
+              float min_d = 1e9f;
+              for (const auto& c : centers) {
+                const float dx = px - c[0];
+                const float dy = py - c[1];
+                min_d = (std::min)(min_d, std::sqrt(dx * dx + dy * dy));
+              }
+              const float t = min_d / denom;
+              const float a = std::clamp(1.0f - t * t, 0.0f, 1.0f);
+              if (a > 0.01f)
+                put_px(x, y, tint_r, tint_g, tint_b, a);
+            }
+          }
+          break;
+        }
+        case UIStyle::TEXTURE_DITHER: {
+          w = static_cast<UINT>(phys_scale);
+          h = static_cast<UINT>(phys_scale);
+          buf.assign(static_cast<size_t>(w) * h * 4, 0);
+          const float wf = static_cast<float>(w);
+          const float hf = static_cast<float>(h);
+          const float half = static_cast<float>(phys_scale) * 0.28f;
+          const float corner = half * 0.45f;
+          for (UINT y = 0; y < h; ++y) {
+            for (UINT x = 0; x < w; ++x) {
+              const float dx =
+                  std::fabs(static_cast<float>(x) + 0.5f - wf * 0.5f);
+              const float dy =
+                  std::fabs(static_cast<float>(y) + 0.5f - hf * 0.5f);
+              const float qx = (std::max)(dx - (half - corner), 0.0f);
+              const float qy = (std::max)(dy - (half - corner), 0.0f);
+              const float sd = std::sqrt(qx * qx + qy * qy) - corner;
+              const float a = std::clamp(0.85f - sd * 0.85f, 0.0f, 1.0f);
+              if (a > 0.01f)
+                put_px(x, y, tint_r, tint_g, tint_b, a);
+            }
+          }
+          break;
+        }
+        case UIStyle::TEXTURE_SCANLINES: {
+          const UINT sw = static_cast<UINT>((std::max)(2, phys_scale / 3));
+          const UINT triad_w = sw * 3;
+          w = triad_w * 2;
+          h = static_cast<UINT>((std::max)(4, phys_scale / 2));
+          buf.assign(static_cast<size_t>(w) * h * 4, 0);
+          for (UINT y = 0; y < h; ++y) {
+            for (UINT x = 0; x < w; ++x) {
+              const bool is_odd = (x >= triad_w);
+              const bool is_scan = is_odd ? (y == h / 2) : (y == h - 1);
+              if (is_scan) {
+                put_px(x, y, 0, 0, 0, 0.75f);
+              } else {
+                const UINT tx = x % triad_w;
+                if (sw >= 3 && (tx % sw) == sw - 1) {
+                  put_px(x, y, 0, 0, 0, 0.35f);
+                } else {
+                  const UINT sub = (tx / sw) % 3;
+                  if (sub == 0)
+                    put_px(x, y, 255, 70, 60, 0.58f);
+                  else if (sub == 1)
+                    put_px(x, y, 75, 240, 100, 0.58f);
+                  else
+                    put_px(x, y, 70, 130, 255, 0.58f);
+                }
+              }
+            }
+          }
+          break;
+        }
+        case UIStyle::TEXTURE_HALFTONE: {
+          w = static_cast<UINT>(phys_scale);
+          h = static_cast<UINT>(phys_scale);
+          buf.assign(static_cast<size_t>(w) * h * 4, 0);
+          const float wf = static_cast<float>(w);
+          const float hf = static_cast<float>(h);
+          const float dot_r = (std::max)(1.4f, phys_scale * 0.24f);
+          const float centers[5][2] = {{0.0f, 0.0f},
+                                       {wf, 0.0f},
+                                       {0.0f, hf},
+                                       {wf, hf},
+                                       {wf * 0.5f, hf * 0.5f}};
+          for (UINT y = 0; y < h; ++y) {
+            for (UINT x = 0; x < w; ++x) {
+              const float px = static_cast<float>(x) + 0.5f;
+              const float py = static_cast<float>(y) + 0.5f;
+              float min_d = 1e9f;
+              for (const auto& c : centers) {
+                const float dx = px - c[0];
+                const float dy = py - c[1];
+                min_d = (std::min)(min_d, std::sqrt(dx * dx + dy * dy));
+              }
+              const float a =
+                  std::clamp((dot_r + 0.7f - min_d) / 1.1f, 0.0f, 1.0f);
+              if (a > 0.01f)
+                put_px(x, y, 0, 0, 0, a);
+            }
+          }
+          break;
+        }
+        default:
+          return S_OK;
+      }
+
+      HRESULT hr = dc->CreateBitmap(D2D1::SizeU(w, h), buf.data(), w * 4,
+                                    &bmp_props, &m_textureCache.bitmap);
+      if (FAILED(hr) || !m_textureCache.bitmap)
+        return S_OK;
+      m_textureCache.bmp_width = w;
+      m_textureCache.bmp_height = h;
+    }
+
+    HRESULT hr =
+        dc->CreateBitmapBrush(m_textureCache.bitmap.Get(),
+                              D2D1::BitmapBrushProperties(
+                                  D2D1_EXTEND_MODE_WRAP, D2D1_EXTEND_MODE_WRAP,
+                                  D2D1_BITMAP_INTERPOLATION_MODE_LINEAR),
+                              &m_textureCache.brush);
+    if (FAILED(hr))
+      m_textureCache.brush.Reset();
+  }
+
+  if (!m_textureCache.brush)
+    return S_OK;
+
+  const float opacity =
+      static_cast<float>(std::clamp(m_style.back_texture_opacity, 0, 100)) /
+      100.0f;
+  m_textureCache.brush->SetOpacity(opacity);
+
+  const float l = static_cast<float>(rect.left);
+  const float t = static_cast<float>(rect.top);
+  const float rw = static_cast<float>(rect.Width());
+  const float rh = static_cast<float>(rect.Height());
+
+  if (m_style.back_texture == UIStyle::TEXTURE_IMAGE &&
+      m_style.back_texture_mode == UIStyle::TEXTURE_MODE_COVER &&
+      m_textureCache.bmp_width > 0 && m_textureCache.bmp_height > 0) {
+    m_textureCache.brush->SetExtendModeX(D2D1_EXTEND_MODE_CLAMP);
+    m_textureCache.brush->SetExtendModeY(D2D1_EXTEND_MODE_CLAMP);
+    const float bw = static_cast<float>(m_textureCache.bmp_width);
+    const float bh = static_cast<float>(m_textureCache.bmp_height);
+    const float s = (std::max)(rw / bw, rh / bh);
+    const float ox = l + (rw - bw * s) * 0.5f;
+    const float oy = t + (rh - bh * s) * 0.5f;
+    m_textureCache.brush->SetTransform(D2D1::Matrix3x2F::Scale(s, s) *
+                                       D2D1::Matrix3x2F::Translation(ox, oy));
+  } else {
+    m_textureCache.brush->SetExtendModeX(D2D1_EXTEND_MODE_WRAP);
+    m_textureCache.brush->SetExtendModeY(D2D1_EXTEND_MODE_WRAP);
+    if (m_style.back_texture == UIStyle::TEXTURE_IMAGE) {
+      // Treat user PNGs as 2x supersampled so they remain crisp on 4K DPI.
+      const float s =
+          (static_cast<float>(scale_dip) / 12.0f) * (m_dpiScaleLayout / 2.0f);
+      m_textureCache.brush->SetTransform(D2D1::Matrix3x2F::Scale(s, s) *
+                                         D2D1::Matrix3x2F::Translation(l, t));
+    } else {
+      m_textureCache.brush->SetTransform(D2D1::Matrix3x2F::Translation(l, t));
+    }
+  }
+
+  if (radius == 0) {
+    D2D1_RECT_F rf{l, t, static_cast<float>(rect.right),
+                   static_cast<float>(rect.bottom)};
+    dc->FillRectangle(&rf, m_textureCache.brush.Get());
+    return S_OK;
+  }
+  ComPtr<ID2D1PathGeometry> pGeometry;
+  HRESULT hr = CreateRoundedRectanglePath(rect, radius, roundInfo, pGeometry);
+  if (FAILED(hr))
+    return hr;
+  dc->FillGeometry(pGeometry.Get(), m_textureCache.brush.Get());
   return S_OK;
 }
 

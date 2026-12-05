@@ -57,7 +57,9 @@ class WeaselPanel {
                       uint32_t back_color_end,
                       uint32_t shadow_color,
                       uint32_t border_color,
-                      const IsToRoundStruct& roundInfo);
+                      const IsToRoundStruct& roundInfo,
+                      const std::vector<int>* gradient_colors = nullptr,
+                      bool draw_texture = false);
   CRect _GetInflatedCandRect(int i);
   void _CaptureRect(CRect& rect);
   void _UpdateHideCandidates();

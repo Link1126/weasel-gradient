@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="220" viewBox="0 0 360 220">
+  <defs>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#110D14" stop-opacity="0.96"/>
+      <stop offset="33%" stop-color="#1E121B" stop-opacity="0.96"/>
+      <stop offset="67%" stop-color="#2E1620" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#3A1A22" stop-opacity="0.96"/>
+    </linearGradient>
+    <linearGradient id="hl" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8A1C2A"/>
+      <stop offset="33%" stop-color="#B82E38"/>
+      <stop offset="67%" stop-color="#DA4D45"/>
+      <stop offset="100%" stop-color="#E8765A"/>
+    </linearGradient>
+    <pattern id="tex" width="12" height="4" patternUnits="userSpaceOnUse"><rect x="0" y="0" width="1.7" height="4" fill="#ff463c" fill-opacity="0.08"/><rect x="2" y="0" width="1.7" height="4" fill="#4bf064" fill-opacity="0.08"/><rect x="4" y="0" width="1.7" height="4" fill="#4682ff" fill-opacity="0.08"/><rect x="6" y="0" width="1.7" height="4" fill="#ff463c" fill-opacity="0.08"/><rect x="8" y="0" width="1.7" height="4" fill="#4bf064" fill-opacity="0.08"/><rect x="10" y="0" width="1.7" height="4" fill="#4682ff" fill-opacity="0.08"/><rect x="0" y="3" width="6" height="1" fill="#000000" fill-opacity="0.10"/><rect x="6" y="2" width="6" height="1" fill="#000000" fill-opacity="0.10"/></pattern>
+  </defs>
+  <rect width="360" height="220" rx="12" fill="#0b0e14"/>
+  <rect x="20" y="16" width="320" height="188" rx="10" fill="url(#bg)" stroke="#6E323D" stroke-width="1.2" filter="url(#sh)"/>
+  <g font-family="Microsoft YaHei, PingFang SC, Segoe UI, sans-serif">
+    <text x="36" y="46" font-size="16" font-weight="600" fill="#F7AEA2">jian bian</text>
+    <rect x="30" y="60" width="300" height="38" rx="6" fill="url(#hl)"/>
+    <rect x="30" y="60" width="300" height="38" rx="6" fill="url(#tex)" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1"/>
+    <text x="42" y="85" font-size="16" fill="#FDE0D9">1.</text>
+    <text x="64" y="85" font-size="17" font-weight="600" fill="#FFFDFC">渐变</text>
+    <text x="112" y="85" font-size="13" fill="#FDE0D9">[朱红鸟居 · scanlines]</text>
+    <text x="42" y="126" font-size="16" fill="#BA9096">2.</text>
+    <text x="64" y="126" font-size="17" fill="#FCF3F1">简编</text>
+    <text x="42" y="162" font-size="16" fill="#BA9096">3.</text>
+    <text x="64" y="162" font-size="17" fill="#FCF3F1">坚边</text>
+    <text x="36" y="191" font-size="11" fill="#BA9096">hilited · scanlines 12% / 6px · shrine_gate</text>
+  </g>
+</svg>

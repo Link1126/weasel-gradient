@@ -156,6 +156,18 @@ struct D2D {
                                uint32_t radius,
                                IsToRoundStruct roundInfo,
                                bool to_blur = false);
+  // Fill with a multi-stop linear gradient (2..8 evenly spaced stops).
+  HRESULT FillGeometryMultiGradient(const CRect& rect,
+                                    const std::vector<int>& colors,
+                                    int angle,
+                                    uint32_t radius,
+                                    IsToRoundStruct roundInfo,
+                                    bool to_blur = false);
+  // Overlay procedural or image texture onto the rounded background rect.
+  HRESULT FillGeometryTexture(const CRect& rect,
+                              uint32_t radius,
+                              IsToRoundStruct roundInfo,
+                              uint32_t ref_back_color);
   HRESULT DrawTextLayout(ComPtr<IDWriteTextLayout> pTextLayout,
                          float x,
                          float y,
@@ -178,19 +190,44 @@ struct D2D {
   PtTextFormat pCommentFormat;
   ComPtr<IDWriteFactory2> m_pWriteFactory;
   ComPtr<ID2D1SolidColorBrush> m_pBrush;
-  // Gradient brushes are cached per (begin,end,angle) triple: a window can show
+  // Gradient brushes are cached per (colors,angle): a window can show
   // its own background gradient and the hilited candidate bar gradient in the
-  // same frame, so a single cached brush would evict itself every frame.
+  // same frame, so every distinct palette gets its own cached brush.
   // All entries are device dependent and freed by ClearDeviceDependentCaches().
   struct GradientBrushCacheEntry {
-    uint32_t color_begin;
-    uint32_t color_end;
+    std::vector<int> colors;
     int angle;
     ComPtr<ID2D1GradientStopCollection> stops;
     ComPtr<ID2D1LinearGradientBrush> brush;
   };
   static constexpr size_t kMaxGradientBrushEntries = 8;
   std::vector<GradientBrushCacheEntry> m_gradientBrushes;
+
+  struct TextureBrushCache {
+    int type = 0;
+    int scale = 0;
+    uint32_t tint_rgb = 0;
+    std::wstring image_path;
+    int dpi_bucket = 0;
+    bool attempted = false;
+    UINT bmp_width = 0;
+    UINT bmp_height = 0;
+    ComPtr<ID2D1Bitmap1> bitmap;
+    ComPtr<ID2D1BitmapBrush> brush;
+    void Reset() {
+      type = 0;
+      scale = 0;
+      tint_rgb = 0;
+      image_path.clear();
+      dpi_bucket = 0;
+      attempted = false;
+      bmp_width = 0;
+      bmp_height = 0;
+      brush.Reset();
+      bitmap.Reset();
+    }
+  };
+  TextureBrushCache m_textureCache;
   HICON cachedIcon = nullptr;
   ComPtr<ID2D1Bitmap1> cachedIconBitmap;
   struct CachedTextFormat {

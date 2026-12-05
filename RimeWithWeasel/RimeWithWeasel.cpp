@@ -1082,6 +1082,31 @@ static void ForEachRimeList(
   rime_api->config_end(&iter);
 }
 
+static void _RimeGetColorList(RimeConfig* config,
+                              const std::string& path,
+                              std::vector<int>& out,
+                              const ColorFormat& fmt) {
+  out.clear();
+  ForEachRimeList(config, path, [&](const char* item_path) {
+    if (out.size() >= 8)
+      return;
+    char buf[256] = {0};
+    std::string raw;
+    if (rime_api->config_get_string(config, item_path, buf, sizeof(buf))) {
+      raw = buf;
+    } else {
+      int numeric = 0;
+      if (rime_api->config_get_int(config, item_path, &numeric))
+        raw = std::to_string(numeric);
+    }
+    unsigned int parsed = 0;
+    if (!raw.empty() && ParseColorValue(raw, fmt, &parsed))
+      out.push_back(static_cast<int>(parsed));
+  });
+  if (out.size() < 2)
+    out.clear();
+}
+
 void RimeWithWeaselHandler::_UpdateShowNotifications(RimeConfig* config,
                                                      bool initialize) {
   Bool show_notifications = true;
@@ -1415,6 +1440,7 @@ static bool _UpdateUIStyleColor(RimeConfig* config,
     COLOR("hilited_candidate_back_color_end",
           style.hilited_candidate_back_color_end,
           style.hilited_candidate_back_color);
+    COLOR("back_texture_color", style.back_texture_color, 0);
 #undef COLOR
     static constexpr Array<UIStyle::GradientAngle, 4> _gradientAngleArr = {
         {{"top_to_bottom", UIStyle::GRADIENT_TOP_TO_BOTTOM},
@@ -1424,6 +1450,96 @@ static bool _UpdateUIStyleColor(RimeConfig* config,
     _RimeParseStringOptWithFallback(
         config, (prefix + "/gradient_angle").c_str(), style.gradient_angle,
         _gradientAngleArr, UIStyle::GRADIENT_TOP_TO_BOTTOM);
+
+    _RimeGetColorList(config, prefix + "/back_colors", style.back_colors, fmt);
+    if (!style.back_colors.empty()) {
+      style.back_color = style.back_colors.front();
+      style.back_color_end = style.back_colors.back();
+    }
+    _RimeGetColorList(config, prefix + "/hilited_candidate_back_colors",
+                      style.hilited_candidate_back_colors, fmt);
+    if (!style.hilited_candidate_back_colors.empty()) {
+      style.hilited_candidate_back_color =
+          style.hilited_candidate_back_colors.front();
+      style.hilited_candidate_back_color_end =
+          style.hilited_candidate_back_colors.back();
+    }
+
+    static constexpr Array<UIStyle::TextureType, 10> _textureTypeArr = {
+        {{"none", UIStyle::TEXTURE_NONE},
+         {"grain", UIStyle::TEXTURE_GRAIN},
+         {"fluted", UIStyle::TEXTURE_FLUTED},
+         {"hatching", UIStyle::TEXTURE_HATCHING},
+         {"waves", UIStyle::TEXTURE_WAVES},
+         {"dots", UIStyle::TEXTURE_DOTS},
+         {"dither", UIStyle::TEXTURE_DITHER},
+         {"scanlines", UIStyle::TEXTURE_SCANLINES},
+         {"halftone", UIStyle::TEXTURE_HALFTONE},
+         {"image", UIStyle::TEXTURE_IMAGE}}};
+    _RimeParseStringOptWithFallback(config, (prefix + "/back_texture").c_str(),
+                                    style.back_texture, _textureTypeArr,
+                                    UIStyle::TEXTURE_NONE);
+
+    int opacity = 12;
+    if (rime_api->config_get_int(
+            config, (prefix + "/back_texture_opacity").c_str(), &opacity)) {
+      style.back_texture_opacity =
+          opacity < 0 ? 0 : (opacity > 100 ? 100 : opacity);
+    } else {
+      style.back_texture_opacity = 12;
+    }
+
+    int tex_scale = 12;
+    if (rime_api->config_get_int(
+            config, (prefix + "/back_texture_scale").c_str(), &tex_scale)) {
+      style.back_texture_scale =
+          tex_scale < 4 ? 4 : (tex_scale > 64 ? 64 : tex_scale);
+    } else {
+      style.back_texture_scale = 12;
+    }
+
+    static constexpr Array<UIStyle::TextureMode, 2> _textureModeArr = {
+        {{"tile", UIStyle::TEXTURE_MODE_TILE},
+         {"cover", UIStyle::TEXTURE_MODE_COVER}}};
+    _RimeParseStringOptWithFallback(
+        config, (prefix + "/back_texture_mode").c_str(),
+        style.back_texture_mode, _textureModeArr, UIStyle::TEXTURE_MODE_TILE);
+
+    static constexpr Array<UIStyle::TextureTarget, 3> _textureTargetArr = {
+        {{"hilited", UIStyle::TEXTURE_TARGET_HILITED},
+         {"background", UIStyle::TEXTURE_TARGET_BACKGROUND},
+         {"both", UIStyle::TEXTURE_TARGET_BOTH}}};
+    _RimeParseStringOptWithFallback(
+        config, (prefix + "/texture_target").c_str(), style.texture_target,
+        _textureTargetArr, UIStyle::TEXTURE_TARGET_HILITED);
+
+    style.back_texture_image.clear();
+    char img_buf[512] = {0};
+    if (rime_api->config_get_string(config,
+                                    (prefix + "/back_texture_image").c_str(),
+                                    img_buf, sizeof(img_buf)) &&
+        img_buf[0] != '\0') {
+      std::filesystem::path p(u8tow(img_buf));
+      std::wstring resolved;
+      if (p.is_absolute()) {
+        resolved = p.wstring();
+      } else {
+        auto user_p = WeaselUserDataPath() / p;
+        auto shared_p = WeaselSharedDataPath() / p;
+        std::error_code ec;
+        if (std::filesystem::exists(user_p, ec))
+          resolved = user_p.wstring();
+        else if (std::filesystem::exists(shared_p, ec))
+          resolved = shared_p.wstring();
+        else
+          resolved = user_p.wstring();
+      }
+      if (resolved.size() <= 260) {
+        style.back_texture_image = std::move(resolved);
+        if (style.back_texture == UIStyle::TEXTURE_NONE)
+          style.back_texture = UIStyle::TEXTURE_IMAGE;
+      }
+    }
     return true;
   }
   return false;

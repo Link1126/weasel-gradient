@@ -482,10 +482,14 @@ void WeaselPanel::DoPaint() {
     if (should_draw_background) {
       CRect& rc = m_layout->GetContentRect();
       IsToRoundStruct roundInfo;
-      _HighlightRect(rc, DPI_SCALE(m_style.round_corner_ex),
-                     DPI_SCALE(m_style.border), m_style.back_color,
-                     m_style.back_color_end, m_style.shadow_color,
-                     m_style.border_color, roundInfo);
+      const bool draw_bg_tex =
+          m_style.back_texture != UIStyle::TEXTURE_NONE &&
+          (m_style.texture_target == UIStyle::TEXTURE_TARGET_BACKGROUND ||
+           m_style.texture_target == UIStyle::TEXTURE_TARGET_BOTH);
+      _HighlightRect(
+          rc, DPI_SCALE(m_style.round_corner_ex), DPI_SCALE(m_style.border),
+          m_style.back_color, m_style.back_color_end, m_style.shadow_color,
+          m_style.border_color, roundInfo, &m_style.back_colors, draw_bg_tex);
     }
     CRect& prc = m_layout->GetPreeditRect();
     CRect& arc = m_layout->GetAuxiliaryRect();
@@ -676,12 +680,14 @@ bool WeaselPanel::_DrawCandidates() {
   auto pady = DPI_SCALE(m_style.hilite_padding_y);
   const auto hilitefunc = [&](int i, uint32_t back_color,
                               uint32_t back_color_end, uint32_t shadow_color,
-                              uint32_t border_color, uint32_t border = 0) {
+                              uint32_t border_color, uint32_t border = 0,
+                              const std::vector<int>* gradient_colors = nullptr,
+                              bool draw_texture = false) {
     auto rect = _GetInflatedCandRect(i);
     const IsToRoundStruct& roundInfo = m_layout->GetRoundInfo(i);
     _HighlightRect(rect, DPI_SCALE(m_style.round_corner), DPI_SCALE(border),
                    back_color, back_color_end, shadow_color, border_color,
-                   roundInfo);
+                   roundInfo, gradient_colors, draw_texture);
   };
   for (auto i = 0; i < m_candidateCount; i++) {
     if (i == m_hoverIndex)
@@ -727,7 +733,19 @@ bool WeaselPanel::_DrawCandidates() {
                                  : m_style.candidate_back_color;
     int border_color = hilited ? m_style.hilited_candidate_border_color
                                : m_style.candidate_border_color;
-    hilitefunc(i, back_color, back_color_end, 0, border_color, m_style.border);
+    const bool draw_hilite_tex =
+        hilited && m_style.back_texture != UIStyle::TEXTURE_NONE &&
+        (m_style.texture_target == UIStyle::TEXTURE_TARGET_HILITED ||
+         m_style.texture_target == UIStyle::TEXTURE_TARGET_BOTH);
+    int eff_border_color = border_color;
+    int eff_border = m_style.border;
+    if (draw_hilite_tex && COLORTRANSPARENT(eff_border_color)) {
+      eff_border_color = 0x2EFFFFFF;
+      eff_border = 1;
+    }
+    hilitefunc(i, back_color, back_color_end, 0, eff_border_color, eff_border,
+               hilited ? &m_style.hilited_candidate_back_colors : nullptr,
+               draw_hilite_tex);
     if (i >= 0 && i < (int)labels.size()) {
       auto rc = m_layout->GetCandidateLabelRect(i);
       auto label = FormatCandidateLabel(labels[i].str,
@@ -851,20 +869,32 @@ void WeaselPanel::_HighlightRect(const RECT& rect,
                                  uint32_t back_color_end,
                                  uint32_t shadow_color,
                                  uint32_t border_color,
-                                 const IsToRoundStruct& roundInfo) {
+                                 const IsToRoundStruct& roundInfo,
+                                 const std::vector<int>* gradient_colors,
+                                 bool draw_texture) {
   if (roundInfo.Hemispherical)
     radius = DPI_SCALE(m_style.round_corner_ex) - DPI_SCALE(border) / 2.0f;
   // draw shadow
   if (COLORNOTTRANSPARENT(shadow_color) && DPI_SCALE(m_style.shadow_radius))
     m_pD2D->FillGeometry(rect, shadow_color, radius, roundInfo, true);
-  // draw back color, with a linear gradient when an end color differs;
-  // either end may be fully transparent (fade-out gradients are valid)
-  if (COLORNOTTRANSPARENT(back_color) || COLORNOTTRANSPARENT(back_color_end)) {
+  const bool has_multi = gradient_colors && gradient_colors->size() >= 2;
+  // draw back color, preferring multi-stop gradient if configured
+  if (has_multi) {
+    m_pD2D->FillGeometryMultiGradient(
+        rect, *gradient_colors, m_style.gradient_angle, radius, roundInfo);
+  } else if (COLORNOTTRANSPARENT(back_color) ||
+             COLORNOTTRANSPARENT(back_color_end)) {
     if (back_color_end != back_color)
       m_pD2D->FillGeometryGradient(rect, back_color, back_color_end,
                                    m_style.gradient_angle, radius, roundInfo);
     else
       m_pD2D->FillGeometry(rect, back_color, radius, roundInfo);
+  }
+  if (draw_texture) {
+    uint32_t ref_color = has_multi
+                             ? static_cast<uint32_t>(gradient_colors->front())
+                             : back_color;
+    m_pD2D->FillGeometryTexture(rect, radius, roundInfo, ref_color);
   }
   // draw border
   if (COLORNOTTRANSPARENT(border_color) && border) {

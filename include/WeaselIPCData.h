@@ -226,6 +226,34 @@ struct UIStyle {
     GRADIENT_ANGLE_LAST
   };
 
+  // optional surface texture overlay for candidate window background
+  enum TextureType {
+    TEXTURE_NONE = 0,
+    TEXTURE_GRAIN,
+    TEXTURE_FLUTED,
+    TEXTURE_HATCHING,
+    TEXTURE_WAVES,
+    TEXTURE_DOTS,
+    TEXTURE_DITHER,
+    TEXTURE_SCANLINES,
+    TEXTURE_HALFTONE,
+    TEXTURE_IMAGE,
+    TEXTURE_TYPE_LAST
+  };
+
+  enum TextureMode {
+    TEXTURE_MODE_TILE = 0,
+    TEXTURE_MODE_COVER,
+    TEXTURE_MODE_LAST
+  };
+
+  enum TextureTarget {
+    TEXTURE_TARGET_HILITED = 0,
+    TEXTURE_TARGET_BACKGROUND,
+    TEXTURE_TARGET_BOTH,
+    TEXTURE_TARGET_LAST
+  };
+
   // font face and font point settings
   std::wstring font_face;
   std::wstring label_font_face;
@@ -302,8 +330,19 @@ struct UIStyle {
   int hilited_mark_color;
   int prevpage_color;
   int nextpage_color;
-  // shared direction for all *_color_end gradients
+  // shared direction for all *_color_end / *_colors gradients
   GradientAngle gradient_angle;
+  // optional multi-stop gradients (2..8 stops; empty falls back to 2-color)
+  std::vector<int> back_colors;
+  std::vector<int> hilited_candidate_back_colors;
+  // optional candidate window background texture overlay
+  TextureType back_texture;
+  int back_texture_opacity;
+  int back_texture_scale;
+  int back_texture_color;
+  std::wstring back_texture_image;
+  TextureMode back_texture_mode;
+  TextureTarget texture_target;
   // per client
   int client_caps;
   int baseline;
@@ -380,6 +419,15 @@ struct UIStyle {
         prevpage_color(0),
         nextpage_color(0),
         gradient_angle(GRADIENT_TOP_TO_BOTTOM),
+        back_colors(),
+        hilited_candidate_back_colors(),
+        back_texture(TEXTURE_NONE),
+        back_texture_opacity(12),
+        back_texture_scale(12),
+        back_texture_color(0),
+        back_texture_image(),
+        back_texture_mode(TEXTURE_MODE_TILE),
+        texture_target(TEXTURE_TARGET_HILITED),
         baseline(0),
         linespacing(0),
         client_caps(0) {}
@@ -445,7 +493,15 @@ struct UIStyle {
         hilited_mark_color != st.hilited_mark_color ||
         prevpage_color != st.prevpage_color ||
         nextpage_color != st.nextpage_color ||
-        gradient_angle != st.gradient_angle || client_caps != st.client_caps);
+        gradient_angle != st.gradient_angle || back_colors != st.back_colors ||
+        hilited_candidate_back_colors != st.hilited_candidate_back_colors ||
+        back_texture != st.back_texture ||
+        back_texture_opacity != st.back_texture_opacity ||
+        back_texture_scale != st.back_texture_scale ||
+        back_texture_color != st.back_texture_color ||
+        back_texture_image != st.back_texture_image ||
+        back_texture_mode != st.back_texture_mode ||
+        texture_target != st.texture_target || client_caps != st.client_caps);
   }
 };
 }  // namespace weasel
@@ -525,6 +581,15 @@ void serialize(Archive& ar, weasel::UIStyle& s, const unsigned int version) {
   ar & s.prevpage_color;
   ar & s.nextpage_color;
   ar & s.gradient_angle;
+  ar & s.back_colors;
+  ar & s.hilited_candidate_back_colors;
+  ar & s.back_texture;
+  ar & s.back_texture_opacity;
+  ar & s.back_texture_scale;
+  ar & s.back_texture_color;
+  ar & s.back_texture_image;
+  ar & s.back_texture_mode;
+  ar & s.texture_target;
   // per client
   ar & s.client_caps;
   ar & s.baseline;
