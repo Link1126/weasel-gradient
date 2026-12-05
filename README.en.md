@@ -111,7 +111,7 @@ patch:
 | `hilited_candidate_back_colors` | Highlighted bar **multi-stop list** | 2–8 color values; also supports `hilited_candidate_back_color` / `*_end` |
 | `gradient_angle` | Shared **gradient direction** | `top_to_bottom` (default), `bottom_to_top`, `left_to_right`, `right_to_left` |
 | `texture_target` | Surface texture **target scope** | `hilited` (highlighted row only, default), `background`, `both` |
-| `back_texture` | **Surface texture type** | `none`, `grain`, `halftone`, `scanlines`, `dots`, `dither`, `hatching`, `fluted`, `waves`, `image` |
+| `back_texture` | **Surface texture type** | `none`, `grain` (film grain), `halftone` (45° halftone dots), `scanlines` (CRT RGB phosphor triad), `dots` (staggered soft dots), `dither` (rounded-square pixel grid), `hatching` (45° fine diagonal), `fluted` (reeded glass), `waves` (silk waves), `image` (custom transparent PNG) |
 | `back_texture_opacity` | Texture overlay **opacity** | `0`–`100` (default `12`) |
 | `back_texture_scale` | Texture **pattern period / scale** | `4`–`64` px (default `12`; `6` recommended) |
 | `back_texture_color` | Manual texture **tint color** | `0` auto-picks high-contrast tint (`halftone`/`scanlines`/`grain` use fixed optical tones) |

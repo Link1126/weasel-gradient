@@ -1282,8 +1282,9 @@ HRESULT D2D::FillGeometryTexture(const CRect& rect,
       m_textureCache.bmp_width = img_w;
       m_textureCache.bmp_height = img_h;
     } else {
-      const int phys_scale = (std::max)(4, static_cast<int>(std::round(
-                                               scale_dip * m_dpiScaleLayout)));
+      const float raw_scale = scale_dip * m_dpiScaleLayout;
+      const int rounded = static_cast<int>(std::round(raw_scale));
+      const int phys_scale = (std::max)(4, rounded);
       UINT w = static_cast<UINT>(phys_scale);
       UINT h = static_cast<UINT>(phys_scale);
       std::vector<BYTE> buf;

@@ -10,7 +10,7 @@
 ### ✨ 核心特性
 
 - **多色标 Direct2D 线性渐变**：支持 `back_colors` / `hilited_candidate_back_colors`（2~8 色多段渐变）及经典双色 `*_color_end` 渐变，支持 4 种方向（`top_to_bottom`、`bottom_to_top`、`left_to_right`、`right_to_left`），Win10 / Win11 渲染完全一致。
-- **高 DPI 表面纹理 & 自定义 PNG 贴图**：内置 8 种程序化高清纹理（`grain`、`halftone`、`scanlines`、`dots`、`dither`、`hatching`、`fluted`、`waves`），默认采用「**纯净柔和主背景 + 仅选中行质感纹理**」（`texture_target: hilited`），兼顾候选词可读性与高级材质细节；支持 `texture_target: background / both` 与 `back_texture: image` 加载透明 PNG（平铺 `tile` / 铺满 `cover`）。
+- **高 DPI 表面纹理 & 自定义 PNG 贴图**：内置 8 种程序化高清纹理（`grain` 细腻胶片颗粒、`halftone` 45° 网点半调、`scanlines` CRT 三原色荧光点阵、`dots` 错位柔和微点、`dither` 正交柔方点网格、`hatching` 细斜纹拉丝、`fluted` 长虹玻璃、`waves` 丝绸波纹），默认采用「**纯净柔和主背景 + 仅选中行质感纹理**」（`texture_target: hilited`），兼顾候选词可读性与高级材质细节；支持 `texture_target: background / both` 与 `back_texture: image` 加载透明 PNG（平铺 `tile` / 铺满 `cover`）。
 - **内置 15 套渐变皮肤**：9 套多色标精选纹理主题（含暗黑旗舰「曜石银砂」`obsidian_silver`）+ 6 套经典纯净双色渐变皮肤，老用户原有纯色配置完全兼容。
 - **图形化外观设置同步**：可在「输入法设定 → 外观设定」中直接选择或微调主题。
 - **防官方自动覆盖**：已禁用上游 WinSparkle 更新检查，避免被官方版本覆盖丢失渐变能力。
@@ -111,7 +111,7 @@ patch:
 | `hilited_candidate_back_colors` | 高亮候选条**多色标列表** | 2~8 个颜色值；也可继续使用 `hilited_candidate_back_color` / `*_end` |
 | `gradient_angle` | 统一控制上述两处渐变的**方向** | `top_to_bottom`（默认）、`bottom_to_top`、`left_to_right`、`right_to_left` |
 | `texture_target` | 表面纹理的**作用范围** | `hilited`（仅选中行，默认）、`background`（全背景）、`both` |
-| `back_texture` | 叠加的**表面纹理类型** | `none`、`grain`、`halftone`、`scanlines`、`dots`、`dither`、`hatching`、`fluted`、`waves`、`image` |
+| `back_texture` | 叠加的**表面纹理类型** | `none`（无）、`grain`（细腻胶片颗粒）、`halftone`（45° 网点半调）、`scanlines`（CRT 三原色荧光点阵）、`dots`（错位柔和微点）、`dither`（正交柔方点网格）、`hatching`（细斜纹拉丝）、`fluted`（长虹玻璃）、`waves`（丝绸波纹）、`image`（自定义透明 PNG） |
 | `back_texture_opacity` | 纹理叠加**不透明度** | `0`~`100`（默认 `12`） |
 | `back_texture_scale` | 纹理**周期密度 / 缩放** | `4`~`64` px（默认 `12`，推荐 `6`） |
 | `back_texture_color` | 手动指定纹理**着色** | 默认 `0`（自动按底层亮度选高反差浅色/深色；`halftone`/`scanlines`/`grain` 使用固定光学色彩） |
