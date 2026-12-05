@@ -3,6 +3,8 @@
 [![Download](https://img.shields.io/github/v/release/Link1126/weasel-gradient?include_prereleases&label=Download)](https://github.com/Link1126/weasel-gradient/releases)
 [![Build status](https://github.com/Link1126/weasel-gradient/actions/workflows/ci.yml/badge.svg)](https://github.com/Link1126/weasel-gradient/actions/workflows/ci.yml)
 
+**简体中文** | [English](README.en.md)
+
 基于官方 [Rime / Weasel](https://github.com/rime/weasel) 构建的 Windows 线性渐变与质感纹理主题定制版，完整适配 **Windows 10 / Windows 11**（x64 / x86 / ARM64）。
 
 ### ✨ 核心特性
