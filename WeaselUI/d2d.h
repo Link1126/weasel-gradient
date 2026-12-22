@@ -228,6 +228,35 @@ struct D2D {
     }
   };
   TextureBrushCache m_textureCache;
+  struct ShadowBlurCache {
+    UINT pixel_w = 0;
+    UINT pixel_h = 0;
+    CRect rect{0, 0, 0, 0};
+    uint32_t color = 0;
+    uint32_t radius = 0;
+    uint8_t round_mask = 0;
+    int blur_radius_q = 0;
+    int dpi_bucket = 0;
+    ComPtr<ID2D1DeviceContext> shadowDc;
+    ComPtr<ID2D1SolidColorBrush> brush;
+    ComPtr<ID2D1Effect> blurEffect;
+    ComPtr<ID2D1Bitmap1> blurred;
+    void Reset() {
+      pixel_w = 0;
+      pixel_h = 0;
+      rect.SetRectEmpty();
+      color = 0;
+      radius = 0;
+      round_mask = 0;
+      blur_radius_q = 0;
+      dpi_bucket = 0;
+      blurred.Reset();
+      blurEffect.Reset();
+      brush.Reset();
+      shadowDc.Reset();
+    }
+  };
+  ShadowBlurCache m_shadowCache;
   HICON cachedIcon = nullptr;
   ComPtr<ID2D1Bitmap1> cachedIconBitmap;
   struct CachedTextFormat {

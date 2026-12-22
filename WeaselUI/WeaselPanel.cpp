@@ -541,7 +541,7 @@ void WeaselPanel::DoPaint() {
     return;
   }
   // Make the swap chain available to the composition engine
-  HRESULT hrPresent = m_pD2D->swapChain->Present(1, 0);  // sync
+  HRESULT hrPresent = m_pD2D->swapChain->Present(0, 0);  // no VSync stall
   if (hrPresent == DXGI_ERROR_DEVICE_REMOVED ||
       hrPresent == DXGI_ERROR_DEVICE_RESET) {
     DEBUG << "Device lost during Present: " << HRESULTToString(hrPresent);

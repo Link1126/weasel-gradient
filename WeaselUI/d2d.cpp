@@ -94,7 +94,11 @@ HRESULT DeviceResources::EnsureInitialized() {
       reinterpret_cast<void**>(dxFactory.ReleaseAndGetAddressOf()));
   if (FAILED(hr))
     return hr;
+#ifdef _DEBUG
   D2D1_FACTORY_OPTIONS const options = {D2D1_DEBUG_LEVEL_INFORMATION};
+#else
+  D2D1_FACTORY_OPTIONS const options = {D2D1_DEBUG_LEVEL_NONE};
+#endif
   hr = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, options,
                          d2Factory.ReleaseAndGetAddressOf());
   if (FAILED(hr))
@@ -138,6 +142,7 @@ void D2D::ClearDeviceDependentCaches() {
   // against a dead device
   m_gradientBrushes.clear();
   m_textureCache.Reset();
+  m_shadowCache.Reset();
   // text formats created from IDWriteFactory are generally immutable and can
   // survive device reset; however if DWriteFactory is reset, clear cache
   if (!m_pWriteFactory) {
@@ -207,6 +212,7 @@ void D2D::AttachWindow(HWND hwnd) {
 D2D::~D2D() {
   m_gradientBrushes.clear();
   m_textureCache.Reset();
+  m_shadowCache.Reset();
   textFormatCache.clear();
   SafeReleaseAll(direct3dDevice, dxgiDevice, dxFactory, swapChain, d2Factory,
                  d2Device, dc, surface, bitmap, dcompDevice, target, visual,
@@ -1025,38 +1031,121 @@ HRESULT D2D::FillGeometry(const CRect& rect,
   HRESULT hr;
   if (to_blur) {
     CRect rc = rect;
-    rc.OffsetRect(m_dpiScaleLayout * m_style.shadow_offset_x,
-                  m_dpiScaleLayout * m_style.shadow_offset_y);
-    CreateRoundedRectanglePath(rc, radius, roundInfo, pGeometry);
-    ComPtr<ID2D1BitmapRenderTarget> bitmapRenderTarget;
-    hr = dc->CreateCompatibleRenderTarget(&bitmapRenderTarget);
-    if (FAILED(hr)) {
-      DEBUG << "CreateCompatibleRenderTarget failed: " << HRESULTToString(hr);
-      return hr;
+    rc.OffsetRect(static_cast<int>(m_dpiScaleLayout * m_style.shadow_offset_x),
+                  static_cast<int>(m_dpiScaleLayout * m_style.shadow_offset_y));
+    const D2D1_SIZE_U px = dc->GetPixelSize();
+    if (px.width == 0 || px.height == 0 || !d2Device)
+      return S_OK;
+    const float std_dev =
+        static_cast<float>(m_dpiScaleLayout * m_style.shadow_radius);
+    const int blur_q = static_cast<int>(std::round(std_dev * 10.0f));
+    const int dpi_bucket =
+        static_cast<int>(std::round(m_dpiScaleLayout * 100.0f));
+    const uint8_t rmask = (roundInfo.IsTopLeftNeedToRound ? 1 : 0) |
+                          (roundInfo.IsTopRightNeedToRound ? 2 : 0) |
+                          (roundInfo.IsBottomRightNeedToRound ? 4 : 0) |
+                          (roundInfo.IsBottomLeftNeedToRound ? 8 : 0) |
+                          (roundInfo.Hemispherical ? 16 : 0);
+
+    const bool hit =
+        m_shadowCache.blurred && m_shadowCache.pixel_w == px.width &&
+        m_shadowCache.pixel_h == px.height && m_shadowCache.rect == rc &&
+        m_shadowCache.color == color && m_shadowCache.radius == radius &&
+        m_shadowCache.round_mask == rmask &&
+        m_shadowCache.blur_radius_q == blur_q &&
+        m_shadowCache.dpi_bucket == dpi_bucket;
+    if (!hit) {
+      if (!m_shadowCache.shadowDc) {
+        hr = d2Device->CreateDeviceContext(D2D1_DEVICE_CONTEXT_OPTIONS_NONE,
+                                           &m_shadowCache.shadowDc);
+        if (FAILED(hr))
+          return hr;
+      }
+      auto* sdc = m_shadowCache.shadowDc.Get();
+      if (!m_shadowCache.brush) {
+        hr = sdc->CreateSolidColorBrush(D2D1::ColorF(0), &m_shadowCache.brush);
+        if (FAILED(hr))
+          return hr;
+      }
+      if (!m_shadowCache.blurEffect) {
+        hr = sdc->CreateEffect(CLSID_D2D1GaussianBlur,
+                               &m_shadowCache.blurEffect);
+        if (FAILED(hr))
+          return hr;
+        m_shadowCache.blurEffect->SetValue(
+            D2D1_GAUSSIANBLUR_PROP_OPTIMIZATION,
+            D2D1_GAUSSIANBLUR_OPTIMIZATION_SPEED);
+      }
+      float dpiX = 96.0f;
+      float dpiY = 96.0f;
+      dc->GetDpi(&dpiX, &dpiY);
+      sdc->SetDpi(dpiX, dpiY);
+      const D2D1_BITMAP_PROPERTIES1 bp = D2D1::BitmapProperties1(
+          D2D1_BITMAP_OPTIONS_TARGET,
+          D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM,
+                            D2D1_ALPHA_MODE_PREMULTIPLIED),
+          dpiX, dpiY);
+      ComPtr<ID2D1Bitmap1> srcBmp;
+      hr = sdc->CreateBitmap(px, nullptr, 0, &bp, &srcBmp);
+      if (FAILED(hr))
+        return hr;
+      if (!m_shadowCache.blurred || m_shadowCache.pixel_w != px.width ||
+          m_shadowCache.pixel_h != px.height ||
+          m_shadowCache.dpi_bucket != dpi_bucket) {
+        m_shadowCache.blurred.Reset();
+        hr = sdc->CreateBitmap(px, nullptr, 0, &bp, &m_shadowCache.blurred);
+        if (FAILED(hr))
+          return hr;
+      }
+      hr = CreateRoundedRectanglePath(rc, radius, roundInfo, pGeometry);
+      if (FAILED(hr)) {
+        m_shadowCache.blurred.Reset();
+        return hr;
+      }
+      const float cr = (color & 0xFF) / 255.0f;
+      const float cg = ((color >> 8) & 0xFF) / 255.0f;
+      const float cb = ((color >> 16) & 0xFF) / 255.0f;
+      const float ca = ((color >> 24) & 0xFF) / 255.0f;
+      m_shadowCache.brush->SetColor(D2D1::ColorF(cr, cg, cb, ca));
+
+      sdc->SetTarget(srcBmp.Get());
+      sdc->BeginDraw();
+      sdc->Clear(D2D1::ColorF(0, 0.0f));
+      sdc->FillGeometry(pGeometry.Get(), m_shadowCache.brush.Get());
+      hr = sdc->EndDraw();
+      if (FAILED(hr)) {
+        sdc->SetTarget(nullptr);
+        m_shadowCache.blurred.Reset();
+        return hr;
+      }
+
+      sdc->SetTarget(m_shadowCache.blurred.Get());
+      sdc->BeginDraw();
+      sdc->Clear(D2D1::ColorF(0, 0.0f));
+      m_shadowCache.blurEffect->SetInput(0, srcBmp.Get());
+      m_shadowCache.blurEffect->SetValue(
+          D2D1_GAUSSIANBLUR_PROP_STANDARD_DEVIATION, std_dev);
+      sdc->DrawImage(m_shadowCache.blurEffect.Get());
+      hr = sdc->EndDraw();
+      sdc->SetTarget(nullptr);
+      m_shadowCache.blurEffect->SetInput(0, nullptr);
+      if (FAILED(hr)) {
+        m_shadowCache.blurred.Reset();
+        return hr;
+      }
+
+      m_shadowCache.pixel_w = px.width;
+      m_shadowCache.pixel_h = px.height;
+      m_shadowCache.rect = rc;
+      m_shadowCache.color = color;
+      m_shadowCache.radius = radius;
+      m_shadowCache.round_mask = rmask;
+      m_shadowCache.blur_radius_q = blur_q;
+      m_shadowCache.dpi_bucket = dpi_bucket;
     }
-    bitmapRenderTarget->BeginDraw();
-    bitmapRenderTarget->Clear(D2D1::ColorF(0, 0.0f));
-    bitmapRenderTarget->FillGeometry(pGeometry.Get(), m_pBrush.Get());
-    bitmapRenderTarget->EndDraw();
-    // Get the bitmap from the bitmap render target
-    ComPtr<ID2D1Bitmap> bitmap;
-    hr = bitmapRenderTarget->GetBitmap(&bitmap);
-    if (FAILED(hr)) {
-      DEBUG << "GetBitmap failed: " << HRESULTToString(hr);
-      return hr;
-    }
-    //// Create a Gaussian blur effect
-    ComPtr<ID2D1Effect> blurEffect;
-    hr = dc->CreateEffect(CLSID_D2D1GaussianBlur, &blurEffect);
-    if (FAILED(hr)) {
-      DEBUG << "CreateEffect(GaussianBlur) failed: " << HRESULTToString(hr);
-      return hr;
-    }
-    blurEffect->SetInput(0, bitmap.Get());
-    blurEffect->SetValue(D2D1_GAUSSIANBLUR_PROP_STANDARD_DEVIATION,
-                         (float)(m_dpiScaleLayout * m_style.shadow_radius));
-    // Draw the blurred rounded rectangle onto the main render target
-    dc->DrawImage(blurEffect.Get());
+    const D2D1_SIZE_F sz = dc->GetSize();
+    dc->DrawBitmap(m_shadowCache.blurred.Get(),
+                   D2D1::RectF(0.0f, 0.0f, sz.width, sz.height));
   } else {
     hr = CreateRoundedRectanglePath(rect, radius, roundInfo, pGeometry);
     if (FAILED(hr)) {
